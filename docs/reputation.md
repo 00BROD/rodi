@@ -1,6 +1,6 @@
 # Reputation: reviews from many platforms
 
-*Bewertungen* collects what people say about you: your own **review requests** (4–5 stars go on to your public profile, criticism stays internal), **Google** (Places API or the Business Profile with replies – see [integrations](integrations.md)) and – on this page – **every other platform**: Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor and, through the import adapter, platforms without an API such as Jameda, Kununu or Golocal.
+*Bewertungen* collects what people say about you: your own **review requests** (every customer is offered your public profile, whatever they rate; low ratings also alert the team), **Google** (Places API or the Business Profile with replies – see [integrations](integrations.md)) and – on this page – **every other platform**: Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor and, through the import adapter, platforms without an API such as Jameda, Kununu or Golocal.
 
 All of them end up in one list (*Bewertungen → Weitere Plattformen*) with the platform, the stars, the text and your reply. New reviews fire the existing workflow trigger **„Bewertung erhalten“** (`review.received`), low ratings notify the team, the **AI writes reply drafts** in your tone and brand voice, and the **review widget** for your website shows every platform.
 

@@ -420,8 +420,9 @@ function upsell({ d, L, lang }: Env): GrowthItem | null {
 
 function reviewAsks({ d, L }: Env): GrowthItem | null {
   const asked = new Set(d.reviewAsked);
-  const unhappy = new Set(d.reviews.filter((r) => r.rating !== null && Number(r.rating) <= 3 && r.contact_id).map((r) => String(r.contact_id)));
-  const happy = customersOf(d).filter((c) => c.last && d.now - c.last <= 60 * DAY && !asked.has(c.id) && !unhappy.has(c.id));
+  // Every recent customer, never only the satisfied ones: picking who gets asked by sentiment is selective solicitation
+  // (Google review policy, FTC 16 CFR 465).
+  const happy = customersOf(d).filter((c) => c.last && d.now - c.last <= 60 * DAY && !asked.has(c.id));
   if (!happy.length) return null;
   const rated = d.reviews.filter((r) => r.rating !== null);
   const avg = rated.length ? sum(rated.map((r) => Number(r.rating))) / rated.length : null;
@@ -429,7 +430,7 @@ function reviewAsks({ d, L }: Env): GrowthItem | null {
     key: 'growth:reviews',
     kind: 'growth',
     area: 'marketing',
-    title: L(`${happy.length} zufriedene ${plural(happy.length, 'Kunde', 'Kunden')} um eine Bewertung bitten`, `Ask ${happy.length} happy ${plural(happy.length, 'customer', 'customers')} for a review`),
+    title: L(`${happy.length} ${plural(happy.length, 'Kunde', 'Kunden')} um eine Bewertung bitten`, `Ask ${happy.length} recent ${plural(happy.length, 'customer', 'customers')} for a review`),
     detail: L(`Kauf in den letzten 60 Tagen, noch keine Anfrage${avg !== null ? ` · bisher Ø ${avg.toFixed(1)} Sterne aus ${rated.length} Bewertungen` : ''}`, `Bought in the last 60 days, never asked${avg !== null ? ` · so far avg. ${avg.toFixed(1)} stars from ${rated.length} reviews` : ''}`),
     impact_eur: 0,
     estimate: true,

@@ -549,3 +549,15 @@ describe('record access: a member with a limited contact view', () => {
     await admin('PUT', '/api/sales/access', { enabled: false });
   });
 });
+
+describe('review asks are never filtered by sentiment', () => {
+  it('a recent customer who rated 1 star is still among the customers to ask (no selective solicitation)', () => {
+    const all = (r: ReturnType<typeof computeReview>) => [...r.opportunities, ...r.risks, ...(r.idea ? [r.idea] : [])];
+    const ask = (over: Partial<ReturnType<typeof seeded>>) => all(computeReview(seeded(over), { lang: 'en', kind: 'weekly' })).find((x) => x.key === 'growth:reviews');
+    const base = ask({});
+    const withLow = ask({ reviews: [{ contact_id: 'c4', rating: 1, created_at: iso(-5, NOW) }] as any });
+    expect(base?.count).toBeGreaterThan(0);
+    expect(withLow?.count).toBe(base?.count);
+    expect(withLow?.title).not.toMatch(/happy|zufriedene/);
+  });
+});

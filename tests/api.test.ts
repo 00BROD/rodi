@@ -287,7 +287,7 @@ describe('payments', () => {
 });
 
 describe('reputation', () => {
-  it('routes happy reviews to the public profile', async () => {
+  it('offers every reviewer the public profile, happy or not', async () => {
     await t.api.patch('/api/location', { settings: { reviews: { public_url: 'https://g.page/r/test', threshold: 4 } } });
     const c = (await t.api.post('/api/contacts', { email: 'rev@x.de' })).data;
     const req = (await t.api.post('/api/reviews/request', { contact_id: c.id })).data;
@@ -298,6 +298,9 @@ describe('reputation', () => {
     const widget = await t.api.get(`/r/widget/${t.api.location}`);
     expect(widget.data).toContain('Super!');
     expect((await t.api.get('/api/reviews')).data.stats.average).toBe(5);
+    // no review gating: an unhappy customer is offered the same public profile (Google policy, FTC 16 CFR 465)
+    const low = (await t.api.post('/api/reviews/request', { contact_id: c.id })).data;
+    expect((await t.api.post(`/api/public/reviews/${low.token}`, { rating: 1, comment: 'Zu spät.' })).data.redirect).toBe('https://g.page/r/test');
   });
 });
 

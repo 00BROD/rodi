@@ -95,8 +95,9 @@ export const reputationModule: Module = {
       const c = r.contact_id ? getContact(app, r.location_id, r.contact_id) : undefined;
       if (rating < Number(settings.threshold ?? 4)) void notifyTeam(app, r.location_id, `Kritisches Feedback (${rating}★)`, `${contactName(c)}: ${comment || '(kein Kommentar)'}`);
       app.events.emit(r.location_id, 'review.received', { contactId: r.contact_id, rating, comment });
-      // Happy customers go on to the public profile (Google, Trustpilot…), the rest stays internal.
-      const redirect = rating >= Number(settings.threshold ?? 4) && /^https?:\/\//.test(settings.public_url ?? '') ? settings.public_url : undefined;
+      // Everyone is offered the public profile, whatever they rated: sending only happy customers on ("review gating") breaks
+      // Google's review policy and the FTC rule on consumer reviews (16 CFR 465). A low rating still alerts the team above.
+      const redirect = /^https?:\/\//.test(settings.public_url ?? '') ? settings.public_url : undefined;
       return { ok: true, redirect };
     });
     router.get('/r/widget/:loc', 'public', (ctx) => {
