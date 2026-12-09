@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, dt } from '../api';
 import { Badge, Check, CodeBox, Empty, Field, Input, Select, Spinner, Textarea, act, confirmAsk, toast, useLoad } from '../ui';
 import { LegalNotice } from './ConsentKit';
+import { productName } from '../i18n';
 
 /** Settings → Einwilligung & Recht → Cookie-Banner: the editor with a live preview, the script-blocking howto and the consent log. */
 
@@ -152,7 +153,7 @@ export function CmpEditor() {
           <Preview settings={s} />
           <div className="card" data-tour="cmp-howto">
             <h3>Eigene Skripte steuern</h3>
-            <p className="muted small">Trage Skripte so in den Head-Code der Seite oder in HTML-Blöcke ein. Statistik- und Reichweiten-Cookies von HyperLevel selbst folgen automatisch der Auswahl.</p>
+            <p className="muted small">Trage Skripte so in den Head-Code der Seite oder in HTML-Blöcke ein. Statistik- und Reichweiten-Cookies von {productName()} selbst folgen automatisch der Auswahl.</p>
             <CodeBox text={SNIPPET} />
           </div>
         </div>

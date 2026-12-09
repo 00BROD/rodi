@@ -3,6 +3,7 @@ import { api, dt } from '../api';
 import { Icon } from '../icons';
 import { SignupLink } from '../referrals';
 import { Badge, Check, Empty, Field, Input, MergeHint, Select, Spinner, Textarea, act, confirmAsk, navigate, toast, toastError, useLoad } from '../ui';
+import { productName } from '../i18n';
 
 /**
  * Nango (docs/nango.md): the agency's Nango access (Agentur → Integrationen → Einrichtung), the
@@ -71,7 +72,7 @@ export function NangoAgencySetup() {
         Nango (eigene OAuth-Apps) <SignupLink id="nango" />
       </h2>
       <p className="muted small">
-        Hunderte APIs über <a href="https://nango.dev" target="_blank" rel="noopener">Nango</a> – Cloud oder selbst gehostet. Du legst je Anbieter einmal eine eigene OAuth-App im Nango-Dashboard an; danach klicken Sub-Accounts nur noch „Verbinden“. Nango steht unter der Elastic License 2.0 (quelloffen, nicht OSI); die kostenlose selbst gehostete Version kann Anmeldung + Proxy – genau das, was HyperLevel nutzt.
+        Hunderte APIs über <a href="https://nango.dev" target="_blank" rel="noopener">Nango</a> – Cloud oder selbst gehostet. Du legst je Anbieter einmal eine eigene OAuth-App im Nango-Dashboard an; danach klicken Sub-Accounts nur noch „Verbinden“. Nango steht unter der Elastic License 2.0 (quelloffen, nicht OSI); die kostenlose selbst gehostete Version kann Anmeldung + Proxy – genau das, was {productName()} nutzt.
       </p>
       <Field label="Nango-Adresse" hint="Nango Cloud: https://api.nango.dev · selbst gehostet: die Server-Adresse (z. B. https://nango.example.com oder http://nango-server:3003 im selben Docker-Netz).">
         <Select value={cloud ? 'cloud' : 'self'} onChange={(x) => set({ base_url: x === 'cloud' ? 'https://api.nango.dev' : '' })} options={[['cloud', 'Nango Cloud'], ['self', 'Selbst gehostet']]} />
@@ -85,7 +86,7 @@ export function NangoAgencySetup() {
       </button>
       {more && (
         <>
-          <Field label="Webhook-Signaturschlüssel (optional)" hint={<>Nango Cloud/Enterprise: Environment Settings → Webhooks → Signing key. Webhook-URL in Nango: <code>{v.webhook_url}</code>. Ohne Webhooks (kostenlose selbst gehostete Version) gleicht HyperLevel beim Zurückkommen ab.</>}>
+          <Field label="Webhook-Signaturschlüssel (optional)" hint={<>Nango Cloud/Enterprise: Environment Settings → Webhooks → Signing key. Webhook-URL in Nango: <code>{v.webhook_url}</code>. Ohne Webhooks (kostenlose selbst gehostete Version) gleicht {productName()} beim Zurückkommen ab.</>}>
             <Input type="password" value={f.webhook_key} onChange={(x) => set({ webhook_key: x })} autoComplete="off" placeholder={v.webhook_key_set ? '•••••••• gespeichert' : ''} />
           </Field>
           <Field label="Connect-UI-Adresse (optional)" hint="Nur nötig, wenn deine Nango-Version keinen connect_link liefert (selbst gehostet: NANGO_PUBLIC_CONNECT_URL, z. B. https://connect.nango.example.com).">

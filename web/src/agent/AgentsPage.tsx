@@ -11,6 +11,7 @@ import { AiConnections } from '../pages/AiConnections';
 import { lazyPages } from '../lazy';
 import './agent.css';
 import { SortableGrid } from '../sortable/Sortable';
+import { productName } from '../i18n';
 
 // "Mit KI erstellen" (docs/agent.md#build-with-ai) – a chunk of its own.
 const { AgentAiCreate } = lazyPages(() => import('./AgentAiCreate'), 'AgentAiCreate');
@@ -278,7 +279,7 @@ function ConnectInfo() {
   const [creating, setCreating] = useState(false);
   const [sel, setSel] = useState<string[] | null>(null);
   const [allowWrite, setAllowWrite] = useState(false);
-  const [name, setName] = useState('Mein HyperLevel-GPT');
+  const [name, setName] = useState(`Mein ${productName()}-GPT`);
   const [fresh, setFresh] = useState<any>(null);
   if (!info.data) return <Spinner />;
   const i = info.data;
@@ -286,7 +287,7 @@ function ConnectInfo() {
   return (
     <>
       <div className="card" data-tour="agent-connector">
-        <h2>1. HyperLevel als Werkzeug in ChatGPT oder Claude (empfohlen)</h2>
+        <h2>1. {productName()} als Werkzeug in ChatGPT oder Claude (empfohlen)</h2>
         <p>
           Du chattest in <strong>ChatGPT</strong> oder <strong>Claude.ai</strong> mit deinem eigenen Abo – HyperLevel ist dort ein Konnektor (MCP, Anmeldung per OAuth). Die Einrichtung steht auf der Seite{' '}
           <a href={`/app/${i.ai_tools_page}`} onClick={(e) => (e.preventDefault(), navigate(i.ai_tools_page))}>
@@ -300,12 +301,12 @@ function ConnectInfo() {
         <ol className="agent-steps small">
           <li>ChatGPT: Einstellungen → Apps & Konnektoren → Entwicklermodus → „Erstellen“ → URL einfügen, Authentifizierung OAuth.</li>
           <li>Claude.ai: Einstellungen → Konnektoren → „Benutzerdefinierten Konnektor hinzufügen“ → URL einfügen.</li>
-          <li>Bei HyperLevel anmelden, Sub-Account wählen, „Zulassen“ – fertig. Die KI kann dann Kontakte suchen, Deals pflegen, Aufgaben anlegen … mit deinen Rechten.</li>
+          <li>Bei {productName()} anmelden, Sub-Account wählen, „Zulassen“ – fertig. Die KI kann dann Kontakte suchen, Deals pflegen, Aufgaben anlegen … mit deinen Rechten.</li>
         </ol>
         {!i.oauth && <p className="muted small">Hinweis: Auf diesem Server ist OAuth für MCP nicht aktiv – dann mit einem Schlüssel (KI-Werkzeuge) verbinden.</p>}
       </div>
       <div className="card" data-tour="agent-gpt-actions">
-        <h2>2. Eigener Custom GPT mit HyperLevel-Aktionen</h2>
+        <h2>2. Eigener Custom GPT mit {productName()}-Aktionen</h2>
         <p className="small">In ChatGPT unter „GPTs erstellen“ → Konfigurieren → „Aktion erstellen“: das Schema per URL importieren, Authentifizierung „API-Schlüssel“ → Typ „Bearer“ und den Schlüssel von hier eintragen. ChatGPT fragt vor jeder Aktion, die etwas ändert.</p>
         {!i.gpt_actions.enabled && <p className="muted">Custom-GPT-Aktionen sind für diese Agentur ausgeschaltet.</p>}
         {fresh && (
@@ -438,7 +439,7 @@ function Bridge() {
           <Badge tone="yellow">Experimentell</Badge> <strong>Läuft auf deinem Rechner mit deinem eigenen Abo – nur für dich selbst.</strong>
         </p>
         <p className="small">
-          Die Bridge ist ein kleines Node-Skript ohne Abhängigkeiten. Sie hält eine ausgehende Verbindung zu HyperLevel (keine offenen Ports), nimmt deine Chat-Aufträge an und startet die offizielle CLI, bei der du schon angemeldet bist: <strong>Codex CLI</strong> („Sign in with ChatGPT“, Plus/Pro) oder <strong>Claude Code</strong> (Claude Pro/Max). Die CLI arbeitet nur mit den HyperLevel-Werkzeugen – mit deinen Rechten und Bestätigungen hier im Chat. Deine Abo-Anmeldung verlässt deinen Rechner nie.
+          Die Bridge ist ein kleines Node-Skript ohne Abhängigkeiten. Sie hält eine ausgehende Verbindung zu {productName()} (keine offenen Ports), nimmt deine Chat-Aufträge an und startet die offizielle CLI, bei der du schon angemeldet bist: <strong>Codex CLI</strong> („Sign in with ChatGPT“, Plus/Pro) oder <strong>Claude Code</strong> (Claude Pro/Max). Die CLI arbeitet nur mit den {productName()}-Werkzeugen – mit deinen Rechten und Bestätigungen hier im Chat. Deine Abo-Anmeldung verlässt deinen Rechner nie.
         </p>
         {!st.data.enabled ? (
           <p className="muted">{session.user.role === 'admin' ? 'Erst unter „In ChatGPT & Claude“ → „Lokale Bridge erlauben“ einschalten.' : 'Die Bridge ist für diese Agentur nicht freigeschaltet – frag deinen Agentur-Admin.'}</p>

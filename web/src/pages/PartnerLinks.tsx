@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { PARTNER_HINT, refreshReferrals } from '../referrals';
 import { useSession } from '../session';
 import { Badge, Check, Empty, Spinner, act, confirmAsk, useLoad } from '../ui';
+import { productName } from '../i18n';
 
 /**
  * Agentur → Partner-Links: which „Konto anlegen“ link each provider gets – the maintainer's partner link
@@ -70,7 +71,7 @@ function Fallback({ r }: { r: Row }) {
   if (r.default_url)
     return (
       <>
-        <Ext url={r.default_url} /> <span className="muted small">HyperLevel-Partner-Link</span>
+        <Ext url={r.default_url} /> <span className="muted small">{productName()}-Partner-Link</span>
       </>
     );
   return r.signup ? (

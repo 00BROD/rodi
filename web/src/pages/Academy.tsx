@@ -11,6 +11,7 @@ import { accessOf, startTour } from '../tour/engine';
 import { Handover } from '../tour/handover';
 import { createSandbox, deleteSandbox, resetTour, useAcademy } from '../tour/progress';
 import type { Tour, TourProgress } from '../tour/types';
+import { productName } from '../i18n';
 
 /**
  * Akademie: guided tours through the whole app – the big journey „Firma übernehmen“ for a
@@ -32,7 +33,7 @@ function Progress({ value, label }: { value: number; label?: string }) {
 /** A tour's title or summary in the UI language (the English lines of the handbook), with the brand filled in. */
 function useTourText() {
   const locale = useLocale();
-  const brand = useSession().branding.name || 'HyperLevel';
+  const brand = useSession().branding.name || productName();
   return (s: string) => tourText(s, locale).replace(/\{brand\}/g, brand);
 }
 

@@ -35,6 +35,7 @@ import { PRODUCT_ICON } from './brand-icon';
 import { BACKDROP_LABEL, BORDER_LABEL, HEADER_LABEL, LOOK_PRESETS, RADIUS_LABEL, SHADOW_LABEL, SIDE_STYLE_LABEL, SURFACE_LABEL, TYPEFACE_LABEL } from './look-presets';
 import { uploadBackdrop } from './LookStyle';
 import { tr } from '../i18n';
+import { productName } from '../i18n';
 
 /**
  * Agentur → White-Label, the look part: logos (light/dark), the square mark for the narrow sidebar, favicon,
@@ -108,7 +109,7 @@ export function LogoSet({ v, fb, set, client }: { v: Branding; fb: Partial<Brand
 
 /** Live mock of the sidebar (full and narrow) with the logos and the name as they will appear. */
 export function LogoPreview({ shown }: { shown: Branding }) {
-  const name = shown.name || 'HyperLevel';
+  const name = shown.name || productName();
   const wide = shown.logo_dark_url || shown.logo_url;
   const mark = shown.mark_dark_url || shown.mark_url;
   // No logo yet: the HyperLevel icon, as in the real sidebar (never an initial).

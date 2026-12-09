@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Icon } from '../icons';
 import { Badge, Modal, act, toast } from '../ui';
 import './cognee.css';
+import { productName } from '../i18n';
 
 /** Pieces shared by the agency card and the sub-account tab of the Wissensgedächtnis (docs/cognee.md). */
 
@@ -65,7 +66,7 @@ export function PurgeDialog({ types, labels, url, onClose }: { types: string[]; 
           <li key={t}>{labels[t] ?? t}</li>
         ))}
       </ul>
-      <p className="muted small">„Jetzt löschen“ entfernt diese Daten dort endgültig (das jeweilige Dataset mit Wissensgraph und Vektoren). In HyperLevel bleibt alles unverändert. Bei „Später“ bleiben sie in Cognee, bis du sie über „Status“ löschst.</p>
+      <p className="muted small">„Jetzt löschen“ entfernt diese Daten dort endgültig (das jeweilige Dataset mit Wissensgraph und Vektoren). In {productName()} bleibt alles unverändert. Bei „Später“ bleiben sie in Cognee, bis du sie über „Status“ löschst.</p>
     </Modal>
   );
 }

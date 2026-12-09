@@ -5,6 +5,7 @@ import { useSession } from '../session';
 import { Badge, Copy, Empty, Field, Input, MergeHint, Modal, Select, Spinner, Tabs, Textarea, act, confirmAsk, toast, useLoad } from '../ui';
 import { AgencyAiProvider } from './AiProvider';
 import { SignupLink } from '../referrals';
+import { productName } from '../i18n';
 
 /**
  * „KI-Werkzeuge verbinden“: Codex, Claude Code, Cursor (key + copy-paste setup), ChatGPT and Claude.ai
@@ -65,7 +66,7 @@ function SetupGuide({ mcpUrl, apiKey, agency, tour }: { mcpUrl: string; apiKey?:
   const [tab, setTab] = useState('codex');
   const key = apiKey || KEY_PLACEHOLDER;
   const loc = session.locations.find((l) => l.id === session.locationId);
-  const brand = session.branding.name || 'HyperLevel';
+  const brand = session.branding.name || productName();
   return (
     <div data-tour={tour ? 'ai-tools-setup' : undefined}>
       <Tabs
@@ -209,7 +210,7 @@ export function AiTools({ agency = false }: { agency?: boolean }) {
   if (!data.data) return data.error ? <Empty>{data.error}</Empty> : <Spinner />;
   const d = data.data;
   const loc = session.locations.find((l) => l.id === session.locationId);
-  const brand = session.branding.name || 'HyperLevel';
+  const brand = session.branding.name || productName();
   return (
     <div className="ai-tools">
       <div className="card ai-tools-intro" data-tour="ai-tools-intro">

@@ -137,9 +137,17 @@ export function interpolate(s: string, vars?: Vars): string {
 const rules = new Map<string, Intl.PluralRules>();
 const pluralRule = (l: Locale) => rules.get(l) ?? rules.set(l, new Intl.PluralRules(l)).get(l)!;
 
+// The agency's name in place of the upstream product's, in every UI string (set from /api/branding before the shell draws).
+// ponytail: one replace at the translation layer instead of editing ~190 strings; JSX text outside t() is fixed by hand.
+let brandName = '';
+export const setBrandName = (name: string) => void (brandName = name.trim());
+/** The brand for JSX text outside t() (the agency's name; "Rodi" before /api/branding answers). */
+export const productName = () => brandName || 'Rodi';
+const branded = (s: string) => (brandName ? s.replace(/HyperLevel/g, brandName) : s);
+
 function translate(l: Locale, ns: Namespace, text: string, vars?: Vars): string {
   const hit = lookup(l, ns, text);
-  return interpolate(hit === undefined ? text : typeof hit === 'string' ? hit : hit.other, vars);
+  return branded(interpolate(hit === undefined ? text : typeof hit === 'string' ? hit : hit.other, vars));
 }
 
 function plural(l: Locale, ns: Namespace, n: number, forms: PluralForms, vars?: Vars): string {
@@ -147,7 +155,7 @@ function plural(l: Locale, ns: Namespace, n: number, forms: PluralForms, vars?: 
   const own: PluralForms = hit === undefined ? forms : typeof hit === 'string' ? { other: hit } : hit;
   const by: Locale = hit === undefined ? SOURCE_LOCALE : l;
   const s = (n === 0 && own.zero) || own[pluralRule(by).select(n) as keyof PluralForms] || own.other;
-  return interpolate(s, { n, ...vars });
+  return branded(interpolate(s, { n, ...vars }));
 }
 
 const bound = new Map<string, TFn>();

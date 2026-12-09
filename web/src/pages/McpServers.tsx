@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { SignupLink } from '../referrals';
 import { Badge, Check, CodeBox, Empty, Field, Input, Modal, Select, Spinner, act, confirmAsk, navigate, toast, toastError, useLoad } from '../ui';
 import { SchemaForm } from './Composio';
+import { productName } from '../i18n';
 
 /**
  * External MCP servers (docs/mcp-client.md): Agentur → MCP-Server (for every or selected sub-accounts)
@@ -234,7 +235,7 @@ function ServerForm({ agency, base, initial, canInternal, locations, callbackUrl
             <Field label="Scopes (optional)" hint="Leer = was der Server vorschlägt.">
               <Input value={f.oauth_scope ?? ''} onChange={(v) => set({ oauth_scope: v })} placeholder="z. B. read write" />
             </Field>
-            <p className="muted small">Die meisten Server registrieren HyperLevel automatisch (Dynamic Client Registration). Sonst eine eigene OAuth-App beim Anbieter anlegen – Rückleitungs-Adresse:</p>
+            <p className="muted small">Die meisten Server registrieren {productName()} automatisch (Dynamic Client Registration). Sonst eine eigene OAuth-App beim Anbieter anlegen – Rückleitungs-Adresse:</p>
             <CodeBox text={callbackUrl} />
             <div className="row">
               <div className="grow">

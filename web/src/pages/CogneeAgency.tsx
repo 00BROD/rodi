@@ -5,6 +5,7 @@ import { useSession } from '../session';
 import { Badge, Check, Field, Input, Modal, Select, Spinner, act, confirmAsk, toast, useLoad } from '../ui';
 import { Note, PostureBadge, PurgeDialog, type Json } from './CogneeKit';
 import './cognee.css';
+import { productName } from '../i18n';
 
 /**
  * Agentur → Integrationen → Einrichtung → „Wissensgedächtnis (Cognee)“ (docs/cognee.md): the address and the login of the
@@ -43,9 +44,9 @@ export function CogneeAgencySetup() {
     <div className="card" style={{ flex: '1 1 420px' }} data-tour="cognee-agency">
       <h2>Wissensgedächtnis (Cognee)</h2>
       <p className="muted small">
-        Verbindet HyperLevel mit einem selbst gehosteten <a href="https://github.com/topoteretes/cognee" target="_blank" rel="noopener">Cognee</a>-Server (Wissensgraph, Apache-2.0) über dessen REST-Schnittstelle. Jeder Sub-Account entscheidet selbst, ob und welche Daten er teilt – Standard: aus. Jeder Sub-Account bekommt eigene Datasets (<code>gh_&lt;ID&gt;_&lt;Typ&gt;</code>), andere Datasets werden nie gelesen oder beschrieben. Einrichtung, Server-Einstellungen und was gesendet wird: <code>docs/cognee.md</code>
+        Verbindet {productName()} mit einem selbst gehosteten <a href="https://github.com/topoteretes/cognee" target="_blank" rel="noopener">Cognee</a>-Server (Wissensgraph, Apache-2.0) über dessen REST-Schnittstelle. Jeder Sub-Account entscheidet selbst, ob und welche Daten er teilt – Standard: aus. Jeder Sub-Account bekommt eigene Datasets (<code>gh_&lt;ID&gt;_&lt;Typ&gt;</code>), andere Datasets werden nie gelesen oder beschrieben. Einrichtung, Server-Einstellungen und was gesendet wird: <code>docs/cognee.md</code>
       </p>
-      <Note level="info">Auf dem Cognee-Server muss <code>ENABLE_BACKEND_ACCESS_CONTROL=true</code> gesetzt sein, und HyperLevel sollte einen eigenen Cognee-Nutzer bekommen – so liegt jedes Dataset getrennt.</Note>
+      <Note level="info">Auf dem Cognee-Server muss <code>ENABLE_BACKEND_ACCESS_CONTROL=true</code> gesetzt sein, und {productName()} sollte einen eigenen Cognee-Nutzer bekommen – so liegt jedes Dataset getrennt.</Note>
       {v.configured && v.posture?.state === 'open' && (
         <Note level="critical">
           Der Cognee-Server antwortet ohne Anmeldung – die Zugriffskontrolle ist aus. Es wird nichts übertragen, bis <code>ENABLE_BACKEND_ACCESS_CONTROL=true</code> gesetzt ist. {v.posture.reason}

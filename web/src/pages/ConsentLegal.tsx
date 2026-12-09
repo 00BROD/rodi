@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, currentLocation } from '../api';
 import { Badge, Check, Copy, Empty, Field, Input, Modal, Select, Spinner, act, toast, useLoad } from '../ui';
 import { LegalNotice } from './ConsentKit';
+import { productName } from '../i18n';
 
 /** Settings → Einwilligung & Recht → Rechtstexte: company data, detected services, and the generators (drafts, never legal advice). */
 
@@ -177,7 +178,7 @@ export function LegalWizard() {
       <div className="card" data-tour="legal-services">
         <h2>Genutzte Dienste</h2>
         <p className="muted">
-          Die Datenschutzerklärung nennt nur, was du wirklich nutzt. Erkannt wird aus deinen Einstellungen und Daten; Dienste außerhalb von HyperLevel (z. B. ein Tool in deinem Website-Code, das nicht erkannt wurde) kannst du hier von Hand einschalten – oder Erkanntes abschalten.
+          Die Datenschutzerklärung nennt nur, was du wirklich nutzt. Erkannt wird aus deinen Einstellungen und Daten; Dienste außerhalb von {productName()} (z. B. ein Tool in deinem Website-Code, das nicht erkannt wurde) kannst du hier von Hand einschalten – oder Erkanntes abschalten.
         </p>
         {!services.data ? (
           <Spinner />
@@ -220,7 +221,7 @@ export function LegalWizard() {
 
       <div className="card" data-tour="legal-external">
         <h2>Externe Textquelle (optional)</h2>
-        <p className="muted small">Platzhalter für Dienste wie eRecht24. Solange keine Schnittstelle eingerichtet ist, wird nichts abgerufen und die Vorlagen von HyperLevel werden verwendet.</p>
+        <p className="muted small">Platzhalter für Dienste wie eRecht24. Solange keine Schnittstelle eingerichtet ist, wird nichts abgerufen und die Vorlagen von {productName()} werden verwendet.</p>
         <Check checked={p.external.enabled} onChange={(v) => set({ external: { ...p.external, enabled: v } })} label="Externe Quelle für Impressum und Datenschutz verwenden, sobald verfügbar" />
         {p.external.enabled && (
           <div className="grid2">

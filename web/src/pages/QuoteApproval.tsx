@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { Badge, Check, Field, Input, Modal, Select, Spinner, Textarea, act, useLoad } from '../ui';
 import { centsToEuros, eurosToCents } from './pm-format';
 import './costing.css';
+import { productName } from '../i18n';
 
 /**
  * Internal approval of quotes (docs/sales.md#internal-approval): the box in the quote editor (why approval is needed, request,
@@ -252,7 +253,7 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
         </Field>
       )}
       <Check checked={f.self} onChange={(v) => setF({ ...f, self: v })} label="Genehmigende dürfen eigene Angebote selbst genehmigen (sonst immer eine zweite Person)" />
-      <p className="jc-hint">Gesendet wird ohne Genehmigung nichts – auch nicht über API-Schlüssel, MCP oder Workflows. Genehmigen geht nur angemeldet in HyperLevel.</p>
+      <p className="jc-hint">Gesendet wird ohne Genehmigung nichts – auch nicht über API-Schlüssel, MCP oder Workflows. Genehmigen geht nur angemeldet in {productName()}.</p>
     </Modal>
   );
 }

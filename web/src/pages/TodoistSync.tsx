@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ago, api, dt } from '../api';
 import { Badge, Check, Copy, Field, Input, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
 import { SignupLink } from '../referrals';
+import { productName } from '../i18n';
 
 const MODES: Record<string, [string, string][]> = {
   sections: [
@@ -94,7 +95,7 @@ export function TodoistSync() {
   };
   const counts = st.counts ? COUNT_LABELS.filter(([k]) => st.counts[k]).map(([k, l]) => `${st.counts[k]} ${l}`) : [];
   const homeOptions: [string, string][] = [
-    ['', `Automatisch: „${v.parent_name || 'HyperLevel'}“`],
+    ['', `Automatisch: „${v.parent_name || productName()}“`],
     ...(projects ?? (v.home.picked ? [{ id: v.home.id, name: v.home.name }] : [])).map((p: Pick) => [p.id, p.inbox ? `${p.name} (Eingang)` : p.name] as [string, string]),
     ...(projects ? [] : [[LOAD, 'Vorhandenes Projekt wählen …'] as [string, string]]),
   ];
@@ -109,7 +110,7 @@ export function TodoistSync() {
     <div className="card todoist-card" data-tour="todoist">
       <h2>Todoist <SignupLink id="todoist" /></h2>
       <p className="muted small">
-        Aufgaben in beide Richtungen mit deinem Todoist abgleichen: Titel, Beschreibung (mit Link zurück), Fälligkeit, Erledigt und Löschen. Standard: ein Projekt „HyperLevel“ mit einem Abschnitt je Sub-Account. Alle 3 Minuten Änderungen, einmal am Tag alles; was du hier änderst, geht nach wenigen Sekunden raus.
+        Aufgaben in beide Richtungen mit deinem Todoist abgleichen: Titel, Beschreibung (mit Link zurück), Fälligkeit, Erledigt und Löschen. Standard: ein Projekt „{productName()}“ mit einem Abschnitt je Sub-Account. Alle 3 Minuten Änderungen, einmal am Tag alles; was du hier änderst, geht nach wenigen Sekunden raus.
       </p>
       <div className="grid2">
         <Field label="Persönlicher API-Token" hint="Todoist → Einstellungen → Integrationen → Entwickler → API-Token kopieren (bleibt verschlüsselt hier)">
@@ -175,7 +176,7 @@ export function TodoistSync() {
             )}
             {bySections && !v.home.picked && (
               <Field label="Projektname" hint={v.home.id ? 'Ein neuer Name benennt das Projekt in Todoist um' : undefined}>
-                <Input value={parent ?? v.parent_name} onChange={setParent} onBlur={async () => parent !== null && parent !== v.parent_name && (await save({ parent_name: parent || 'HyperLevel' })) && setParent(null)} placeholder="HyperLevel" />
+                <Input value={parent ?? v.parent_name} onChange={setParent} onBlur={async () => parent !== null && parent !== v.parent_name && (await save({ parent_name: parent || productName() })) && setParent(null)} placeholder="HyperLevel" />
               </Field>
             )}
             {bySections && (

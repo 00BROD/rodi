@@ -5,6 +5,7 @@ import { act, Badge, Check, CodeBox, confirmAsk, Empty, Field, Input, Modal, pre
 import { FileButton, dlHref, germanDate, signedMoney, ymdLocal } from './boCommon';
 import { SortableGrid } from '../sortable/Sortable';
 import { BankSyncPanel } from './AccountingBankSync';
+import { productName } from '../i18n';
 
 /** Buchhaltung, second half: bank, reports, export & period lock, chart of accounts, settings. */
 
@@ -784,7 +785,7 @@ export function SettingsTab({ onChange }: { onChange: () => void }) {
       </div>
       <div className="card" data-tour="acc-autopost">
         <h2>Automatisch buchen</h2>
-        <p className="muted small">Was HyperLevel selbst bucht – jede Buchung hat einen eindeutigen Schlüssel und entsteht nie doppelt.</p>
+        <p className="muted small">Was {productName()} selbst bucht – jede Buchung hat einen eindeutigen Schlüssel und entsteht nie doppelt.</p>
         <Check checked={f.autopost.invoices} onChange={(v) => nest('autopost', 'invoices', v)} label="Rechnungen beim Versand (Forderung, Erlös, Umsatzsteuer; Storno bei stornierten Rechnungen)" />
         <Check checked={f.autopost.payments} onChange={(v) => nest('autopost', 'payments', v)} label="Zahlungen auf Rechnungen (Bank oder Stripe-Verrechnungskonto)" />
         <Check checked={f.autopost.stripe} onChange={(v) => nest('autopost', 'stripe', v)} label="Stripe: Auszahlungen, Gebühren und Rückerstattungen" />

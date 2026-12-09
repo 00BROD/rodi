@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { Check, Field, Input, Select, Spinner, Textarea, act, toast, useLoad } from '../ui';
+import { productName } from '../i18n';
 
 /**
  * Agentur → Cloud → Einstellungen: everything the operator decides about the hosted service – prices and trial, fair use,
@@ -248,7 +249,7 @@ export function CloudSettingsForm() {
           Stripe {der.stripe_connected ? <span className="cloud-ok">verbunden</span> : <span className="cloud-todo">nicht verbunden</span>}
         </h3>
         <p className="muted small">
-          Den geheimen Schlüssel und das Webhook-Secret trägst du unter Agentur → SaaS → Einstellungen ein oder setzt sie als Umgebungsvariablen (<code>PGHL_CLOUD_STRIPE_SECRET_KEY</code>, <code>PGHL_CLOUD_STRIPE_WEBHOOK_SECRET</code>). Preise legt HyperLevel bei Stripe selbst an – du musst keine Produkte vorbereiten.
+          Den geheimen Schlüssel und das Webhook-Secret trägst du unter Agentur → SaaS → Einstellungen ein oder setzt sie als Umgebungsvariablen (<code>PGHL_CLOUD_STRIPE_SECRET_KEY</code>, <code>PGHL_CLOUD_STRIPE_WEBHOOK_SECRET</code>). Preise legt {productName()} bei Stripe selbst an – du musst keine Produkte vorbereiten.
         </p>
         <Field label="Webhook-Adresse in Stripe">
           <div className="row" style={{ flexWrap: 'nowrap' }}>

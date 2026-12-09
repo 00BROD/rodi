@@ -6,6 +6,7 @@ import { UmzugMapping, type CustomField, type SourceField } from './UmzugMapping
 import { UmzugHistory, UmzugRun, isLive } from './UmzugRun';
 import { EXISTING_LABELS, PART_NAMES, targetLabel, umzugApi, type Conn, type Job, type PartDef, type SourceInfo, type UFile } from './umzug-format';
 import './umzug.css';
+import { productName } from '../i18n';
 
 /**
  * Umzug zu HyperLevel: vom bisherigen Tool (Mailchimp bis sevDesk, die Liste kommt aus der Registry des Servers) hierher –
@@ -44,7 +45,7 @@ export function UmzugAssistent({ embedded }: { embedded?: boolean }) {
   const session = useSession();
   const [target, setTarget] = useState(session.locationId);
   const targetName = session.locations.find((l) => l.id === target)?.name ?? '';
-  const brand = session.branding?.name || 'HyperLevel';
+  const brand = session.branding?.name || productName();
   return (
     <div className="um-page" data-tour="um-page">
       {embedded ? (

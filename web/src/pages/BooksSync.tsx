@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, dt, money } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
+import { productName } from '../i18n';
 
 /**
  * Apps → Buchhaltung: live sync with Lexware Office or sevDesk. Connect with the API key (sealed on the server, never shown
@@ -48,7 +49,7 @@ export function BooksSync() {
   return (
     <div className="books" data-tour="books-sync">
       <p className="muted">
-        Rechnungen bleiben in HyperLevel – deine Buchhaltung bekommt sie automatisch: festgeschriebene Rechnungen und Gutschriften gehen sofort rüber, Zahlungseingänge kommen zurück und werden hier als Zahlung verbucht. Der API-Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.
+        Rechnungen bleiben in {productName()} – deine Buchhaltung bekommt sie automatisch: festgeschriebene Rechnungen und Gutschriften gehen sofort rüber, Zahlungseingänge kommen zurück und werden hier als Zahlung verbucht. Der API-Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.
       </p>
       <div className="books-providers">
         {(s.providers as Json[]).map((p) => {

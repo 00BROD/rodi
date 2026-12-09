@@ -6,6 +6,7 @@ import { useSession } from '../session';
 import { Empty, Link, PageHead, Spinner, useLoad } from '../ui';
 import { handbookMarkdown } from './handbook';
 import { Markdown } from './markdown';
+import { productName } from '../i18n';
 
 /** Scrolls to `#anchor` once the document is on screen. */
 function useAnchor(ready: boolean) {
@@ -52,7 +53,7 @@ export function Handbook() {
       </PageHead>
       <p className="muted no-print">{t('Tipp: Im Druckdialog „Als PDF speichern“ wählen – dann hast du das Handbuch als Datei. Die Markdown-Fassung liegt im Code unter docs/handbook.de.md (Englisch: docs/handbook.md).')}</p>
       <div className="card doc-card">
-        <Markdown text={handbookMarkdown(session.branding.name || 'HyperLevel', locale)} />
+        <Markdown text={handbookMarkdown(session.branding.name || productName(), locale)} />
       </div>
     </div>
   );

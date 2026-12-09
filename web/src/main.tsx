@@ -5,7 +5,7 @@ import './theme/theme.css';
 import { api, currentLocation, name, setLocation } from './api';
 import { BASE, ConfirmHost, Toasts, navigate, useFocusLayer, useRoute } from './ui';
 // UI language (docs/translating.md): German texts are the message ids; the English catalogs are chunks of their own.
-import { useLocale, useT, type TFn } from './i18n';
+import { setBrandName, useLocale, useT, type TFn } from './i18n';
 import { startSignedIn, startSignedOut } from './i18n/session';
 // Shell, login and dashboard are in the first download; every other page is its own chunk (lazy.tsx).
 import { Deferred, Later, PageSuspense, lazyPages, preload, whenIdle } from './lazy';
@@ -534,6 +534,7 @@ function App() {
 
   const loadBranding = async (signedIn = false) => {
     const b = await api.get<Branding>(signedIn ? '/api/branding/me' : '/api/branding').catch(() => DEFAULT_BRANDING);
+    setBrandName(b.name ?? '');
     setBranding(b);
     applyBranding(b);
   };

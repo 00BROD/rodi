@@ -6,6 +6,7 @@ import { Badge, Check, Copy, Empty, Field, Input, Link, MergeHint, Modal, PageHe
 import { ChannelAvatar } from './Social';
 import { Autopilot, Recycling, captureThumb } from './VideoRecycle';
 import { SignupLink } from '../referrals';
+import { productName } from '../i18n';
 
 /**
  * Video-Studio (Marketing): long video → AI-picked 9:16 shorts via OpenShorts → review → Social
@@ -184,7 +185,7 @@ export function VideoStudio({ path = [] }: { path?: string[] }) {
         <div className="card vs-setup-hint">
           <Icon name="studio" size={28} />
           <h2>Noch nicht verbunden</h2>
-          <p className="muted">Das Video-Studio schneidet über OpenShorts – selbst gehostet neben HyperLevel oder über openshorts.app.</p>
+          <p className="muted">Das Video-Studio schneidet über OpenShorts – selbst gehostet neben {productName()} oder über openshorts.app.</p>
           {session.user.role === 'admin' ? (
             <button className="btn" onClick={() => navigate('agency/integrations/setup')}>
               OpenShorts verbinden
@@ -665,7 +666,7 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
         <Empty>Der Social Planner ist noch nicht verbunden (Agentur → Integrationen → Postiz).</Empty>
       ) : (
         <>
-          {!studio.public_base && <p className="vs-warn">Postiz holt das Video bei HyperLevel ab – dafür muss HyperLevel öffentlich per https erreichbar sein (PGHL_BASE_URL).</p>}
+          {!studio.public_base && <p className="vs-warn">Postiz holt das Video bei {productName()} ab – dafür muss {productName()} öffentlich per https erreichbar sein (PGHL_BASE_URL).</p>}
           <Field label="Kanäle dieses Sub-Accounts">
             {channels.length ? (
               <div className="social-pick">
@@ -1076,7 +1077,7 @@ export function OpenShortsSetup() {
       <h2>
         <Icon name="studio" /> OpenShorts (Video-Studio)
       </h2>
-      <p className="muted small">Schneidet aus langen Videos Shorts mit Untertiteln. Selbst gehostet neben HyperLevel (Vorlage: deploy/openshorts/docker-compose.yml) oder die gehostete API von openshorts.app.</p>
+      <p className="muted small">Schneidet aus langen Videos Shorts mit Untertiteln. Selbst gehostet neben {productName()} (Vorlage: deploy/openshorts/docker-compose.yml) oder die gehostete API von openshorts.app.</p>
       <Field label="Adresse" hint="Selbst gehostet: das Backend im Docker-Netz, z. B. http://openshorts:8000 · gehostet: https://api.openshorts.app">
         <Input value={url ?? v.url} onChange={setUrl} placeholder="http://openshorts:8000" />
       </Field>
@@ -1092,7 +1093,7 @@ export function OpenShortsSetup() {
       </Field>
       <details className="vs-details">
         <summary>Eigene Schlüssel für Vertonung und KI-Shorts (optional)</summary>
-        <p className="muted small">Gemini (bzw. LLM_BASE_URL) steht in der Umgebung von OpenShorts selbst. ElevenLabs und fal.ai nimmt OpenShorts nur pro Anfrage an – HyperLevel schickt sie verschlüsselt gespeichert mit. <SignupLink id="gemini" label="Gemini-Konto anlegen" /></p>
+        <p className="muted small">Gemini (bzw. LLM_BASE_URL) steht in der Umgebung von OpenShorts selbst. ElevenLabs und fal.ai nimmt OpenShorts nur pro Anfrage an – {productName()} schickt sie verschlüsselt gespeichert mit. <SignupLink id="gemini" label="Gemini-Konto anlegen" /></p>
         <Field label="ElevenLabs-Schlüssel" hint={<>KI-Vertonung in andere Sprachen und Stimmen für KI-Shorts <SignupLink id="elevenlabs" /></>}>
           <div className="vs-inline">
             <Input type="password" value={eleven} onChange={setEleven} placeholder={v.elevenlabs_set ? `•••••••• ${v.elevenlabs_hint} (gespeichert)` : ''} autoComplete="off" />

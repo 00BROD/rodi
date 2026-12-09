@@ -3,6 +3,7 @@ import { Modal } from '../ui';
 import { type InstallState, closeSheet, installKey, installOffer, installSteps, parseState } from './install';
 import { type InstallMethod } from './platform';
 import './ios-sheet.css';
+import { productName } from '../i18n';
 
 /**
  * "Zum Home-Bildschirm hinzufügen" for iPhone and iPad: a friendly sheet with the Share icon drawn out, shown a few seconds after
@@ -117,7 +118,7 @@ export function InstallSheet({ userId }: { userId: string }) {
     >
       <div data-tour="ios-install">
         <p className="ios-lead">
-          So startet HyperLevel wie eine App: eigenes Fenster ohne Browserleisten, Mitteilungen bei neuen Nachrichten und eine Zahl auf dem Symbol.
+          So startet {productName()} wie eine App: eigenes Fenster ohne Browserleisten, Mitteilungen bei neuen Nachrichten und eine Zahl auf dem Symbol.
         </p>
         <InstallIllustration ipad={ipad} />
         <ol className="ios-steps">

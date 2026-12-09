@@ -9,6 +9,7 @@ import { CalcContext, CalcModal, type CalcCtx } from './CalcKit';
 import { CalcInputs } from './CalcInputs';
 import { Detail, Headline, Matrix, type Focus, type Period } from './CalcResults';
 import './calc.css';
+import { productName } from '../i18n';
 
 /**
  * Gewinnrechner: "What do I earn at which price and how many customers – after all costs, fees and taxes?"
@@ -268,7 +269,7 @@ export function Calc({ id }: { id?: string }) {
               <Spinner />
             )}
             <section className="card calc-agent" data-tour="calc-agent">
-              <h3>Mit dem HyperLevel Agent rechnen</h3>
+              <h3>Mit dem {productName()} Agent rechnen</h3>
               <p className="muted small">Der Agent und externe KI-Clients (Claude, ChatGPT, Codex über MCP) benutzen genau diesen Rechner: Fragen stellen, Szenarien speichern, vergleichen. Ein Klick legt die Frage in den Agenten.</p>
               <div className="calc-agent-chips">
                 {[

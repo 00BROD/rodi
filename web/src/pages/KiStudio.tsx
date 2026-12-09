@@ -3,6 +3,7 @@ import { ago, api } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, Copy, Empty, Field, Input, Modal, PageHead, Select, Spinner, Tabs, Textarea, act, confirmAsk, navigate, toast, useLoad } from '../ui';
 import { ACTIVE, ByokNotice, ResultPreview, STATUS_LABEL, STATUS_TONE, connsFor, costText, modelsFor, uploadInput, type Capability, type GenJob, type GenMeta } from './GenMediaKit';
+import { productName } from '../i18n';
 
 /**
  * KI-Studio (Marketing): images, videos, music, text-to-speech and transcription with the
@@ -495,7 +496,7 @@ function Templates({ meta, onChange }: { meta: GenMeta | undefined; onChange: ()
       <div className="card">
         <h2>Jeder andere Anbieter – ohne Code</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Eine HTTP-Vorlage beschreibt, wie HyperLevel einen Dienst aufruft: Adresse, Kopfzeilen und ein JSON-Body mit Platzhaltern wie <code>{'{{prompt}}'}</code>, <code>{'{{aspect_ratio}}'}</code>, <code>{'{{image_url}}'}</code> oder <code>{'{{params.x}}'}</code>, wo die Datei-URL in der Antwort steht und – bei asynchronen Diensten – wie der Status abgefragt wird. Den Schlüssel trägst du als Verbindung „Eigener Anbieter (HTTP)“ unter Einstellungen → KI-Anbieter (BYOK) ein.
+          Eine HTTP-Vorlage beschreibt, wie {productName()} einen Dienst aufruft: Adresse, Kopfzeilen und ein JSON-Body mit Platzhaltern wie <code>{'{{prompt}}'}</code>, <code>{'{{aspect_ratio}}'}</code>, <code>{'{{image_url}}'}</code> oder <code>{'{{params.x}}'}</code>, wo die Datei-URL in der Antwort steht und – bei asynchronen Diensten – wie der Status abgefragt wird. Den Schlüssel trägst du als Verbindung „Eigener Anbieter (HTTP)“ unter Einstellungen → KI-Anbieter (BYOK) ein.
         </p>
         {!custom.length && <p className="muted small">Noch keine Verbindung vom Typ „Eigener Anbieter“ – Vorlagen kannst du trotzdem schon anlegen.</p>}
         <div className="actions">

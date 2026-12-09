@@ -9,6 +9,7 @@ import { SignupLink } from '../referrals';
 import { NangoApps, NangoSuggestions } from './Nango';
 import { McpServers } from './McpServers';
 import { PageSuspense, lazyPages } from '../lazy';
+import { productName } from '../i18n';
 
 const { BooksSync } = lazyPages(() => import('./BooksSync'), 'BooksSync');
 
@@ -623,7 +624,7 @@ function NewTrigger({ conns, onClose, onDone }: { conns: Conn[]; onClose: () => 
       <Field label="Tags für den Kontakt (optional)">
         <TagInput value={tags} onChange={setTags} />
       </Field>
-      <p className="muted small">Ohne Feldzuordnung sucht HyperLevel E-Mail, Telefon und Name selbst im Ereignis. Die Zuordnung lässt sich danach unter „Felder“ einstellen.</p>
+      <p className="muted small">Ohne Feldzuordnung sucht {productName()} E-Mail, Telefon und Name selbst im Ereignis. Die Zuordnung lässt sich danach unter „Felder“ einstellen.</p>
     </Modal>
   );
 }
@@ -789,7 +790,7 @@ function ComposioAi() {
       <div className="card" data-tour="apps-ai-mcp">
         <h2>MCP: Claude & Codex in allen Apps</h2>
         <p className="muted small">
-          Der MCP-Server von HyperLevel (<code>{location.origin}/mcp</code>, Schlüssel unter Einstellungen → API & Webhooks oder Agentur → API & MCP) hat das Werkzeug <code>ghl_app_action</code>: <code>mode: "search"</code> findet freigegebene Aktionen samt Eingaben, <code>mode: "execute"</code> führt eine aus – immer im Sub-Account
+          Der MCP-Server von {productName()} (<code>{location.origin}/mcp</code>, Schlüssel unter Einstellungen → API & Webhooks oder Agentur → API & MCP) hat das Werkzeug <code>ghl_app_action</code>: <code>mode: "search"</code> findet freigegebene Aktionen samt Eingaben, <code>mode: "execute"</code> führt eine aus – immer im Sub-Account
           des Schlüssels bzw. der übergebenen <code>location_id</code>.
         </p>
         <CodeBox text={`{"location_id": "${session.locationId}", "mode": "execute", "tool": "SLACK_SEND_MESSAGE", "arguments": {"channel": "#vertrieb", "text": "Neuer Lead!"}}`} />
@@ -964,7 +965,7 @@ export function ComposioAgencySetup() {
         </p>
       )}
       <p className="muted small">
-        {v.connections} verbundene Apps in {v.locations} Sub-Accounts{v.overrides ? ` · ${v.overrides} Sub-Account(s) mit eigenem Schlüssel` : ''}. App-Ereignisse kommen an <code>{v.webhook_url}</code> – HyperLevel richtet den Webhook beim ersten Abo selbst ein.
+        {v.connections} verbundene Apps in {v.locations} Sub-Accounts{v.overrides ? ` · ${v.overrides} Sub-Account(s) mit eigenem Schlüssel` : ''}. App-Ereignisse kommen an <code>{v.webhook_url}</code> – {productName()} richtet den Webhook beim ersten Abo selbst ein.
       </p>
     </div>
   );
