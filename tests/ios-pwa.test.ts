@@ -200,9 +200,9 @@ describe('routes', () => {
     const seen = new Set<string>();
     for (let dy = -120; dy <= 120; dy += 8) for (let dx = -120; dx <= 120; dx += 8) seen.add(pixel(splash.buf, cx + dx, cy + dy).join(','));
     expect(seen.has('225,29,72')).toBe(true);
-    // back to the stock look
-    await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#2563eb' });
-    expect((await (await t.api.raw('/manifest.webmanifest')).json()).icons[0].src).toBe('/icon-192.png');
+    // back to the default brand: in this fork that is "Rodi", not the upstream's stock icons, so icons stay drawn from the name
+    await t.api.patch('/api/agency/branding', { name: 'Rodi', color: '#2563eb' });
+    expect((await (await t.api.raw('/manifest.webmanifest')).json()).icons[0].src).toMatch(/^\/pwa\/icon\/icon-192\.png\?v=/);
   });
 
   it('counts unread messages for the badge: API, and the number inside push messages', async () => {

@@ -118,13 +118,13 @@ describe('the language preference on the server', () => {
   it('reads Accept-Language with weights for the login page', async () => {
     expect(serverPick('en-US,en;q=0.9,de;q=0.8')).toBe('en');
     expect(serverPick('de-CH;q=0.5, en;q=0.8')).toBe('en');
-    expect(serverPick('fr-FR,fr;q=0.9')).toBe('de');
+    expect(serverPick('fr-FR,fr;q=0.9')).toBe('en');
     expect(serverPick('en;q=0, de')).toBe('de');
-    expect(serverPick(undefined)).toBe('de');
+    expect(serverPick(undefined)).toBe('en');
     const r = await (await t.api.raw('/api/language', { headers: { 'accept-language': 'en-GB,en;q=0.9' } })).json();
     expect(r).toEqual({ lang: 'en', locales: ['de', 'en'] });
-    const de = await (await t.api.raw('/api/language')).json();
-    expect(de.lang).toBe('de');
+    const none = await (await t.api.raw('/api/language')).json();
+    expect(none.lang).toBe('en'); // the fork defaults to English; German stays an explicit choice
   });
 
   it('keeps each person’s choice on the user and hands it to the app with /api/me', async () => {

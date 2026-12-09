@@ -71,5 +71,5 @@ Pages marked **(DE)** are only available in German for now – translations are 
 
 ## Project
 
-- [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
+- [Rodi fork contract](RODI-CONTRACT.md) · [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
 - Questions and ideas: [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)

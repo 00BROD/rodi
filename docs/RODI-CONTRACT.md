@@ -1,6 +1,6 @@
 # Rodi integration contract
 
-User approval: December 8, 2026. Source checkout: `/Users/macbook/code/hyperlevel`.
+User approval: December 8, 2026.
 Private origin: `00BROD/rodi`; upstream retained as `BAISESYSTEMS/GoHyperLevel`.
 
 ## Product goal
