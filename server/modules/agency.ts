@@ -32,7 +32,7 @@ export interface Branding {
 }
 
 const DEFAULT_BRANDING: Branding = {
-  name: 'HyperLevel',
+  name: 'Rodi',
   logo_url: '',
   logo_dark_url: '',
   mark_url: '',
