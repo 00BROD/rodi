@@ -41,3 +41,6 @@ signing.properties
 # Private terms for scripts/oss-check.mjs (never commit)
 .oss-denylist
 /perf-data/
+
+# Local demo data (secret, db, office files): never commit
+/demo-data/
