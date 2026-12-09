@@ -23,3 +23,11 @@ const pkg = readPackage();
 export const APP_NAME = 'HyperLevel';
 export const APP_PACKAGE = pkg.name;
 export const APP_VERSION = pkg.version;
+
+/** AGPL-3.0 §13 source offer: SOURCE_URL (an https repo address) at GIT_COMMIT when that is set. Null when unset or not https. */
+export function sourceHref(env: NodeJS.ProcessEnv = process.env): string | null {
+  const url = String(env.SOURCE_URL ?? '').trim().replace(/\/+$/, '');
+  if (!/^https:\/\/[^\s"'<>]+$/.test(url)) return null;
+  const commit = String(env.GIT_COMMIT ?? '').trim();
+  return /^[0-9a-f]{7,40}$/i.test(commit) ? `${url}/tree/${commit}` : url;
+}

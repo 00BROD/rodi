@@ -22,6 +22,9 @@ RUN npm run build \
  && rm -rf node_modules/.cache
 
 FROM node:${NODE_VERSION}-alpine AS runtime
+# AGPL source offer: the commit this image was built from (docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD)).
+ARG GIT_COMMIT=
+ENV GIT_COMMIT=$GIT_COMMIT
 LABEL org.opencontainers.image.title="HyperLevel" \
       org.opencontainers.image.description="The open-source, self-hosted alternative to GoHighLevel and HubSpot" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \

@@ -8,6 +8,8 @@ import { FIRST_TOUR, LearnLink } from './tour/learn';
 export interface AppInfo {
   name: string;
   version: string;
+  /** AGPL source offer: the repository at the running commit (SOURCE_URL); null when the server has none. */
+  source?: string | null;
   /** Hosted cloud mode (PGHL_CLOUD_MODE=1): where people sign up and see the prices. */
   cloud?: null | { enabled: boolean; signup_url: string; pricing_url: string };
   demo: null | { enabled: boolean; login: { email: string; password: string }; reset_hour: number; timezone: string; last_reset: string | null };
@@ -132,6 +134,7 @@ export function VersionTag() {
   return (
     <span className="version-tag" data-tour="app-version" title={t('Version dieser Installation')}>
       {info.name} {info.version}
+      {info.source && <> · <a href={info.source} target="_blank" rel="noopener noreferrer">{t('Quellcode')}</a></>}
     </span>
   );
 }

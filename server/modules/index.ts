@@ -206,6 +206,7 @@ import { feedbackModule } from './feedback.js';
 import { feedbackAdminModule } from './feedback-admin.js';
 import { feedbackCaptureModule } from './feedback-capture.js';
 import { versionModule } from './version.js';
+import { sourceLinkModule } from './source-link.js';
 import { demoModule } from './demo.js';
 import { tlsAskModule } from './tls-ask.js';
 import { privacyModule } from './privacy.js';
@@ -837,4 +838,5 @@ export const MODULES: Module[] = [
   cloudSitesModule,
   mcpModule,
   mailSyncModule,
+  sourceLinkModule, // last: AGPL source link on every public page
 ];

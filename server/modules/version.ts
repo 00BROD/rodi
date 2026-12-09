@@ -1,5 +1,6 @@
 import type { Module } from '../core/app.js';
-import { APP_NAME, APP_VERSION } from '../version.js';
+import { APP_NAME, APP_VERSION, sourceHref } from '../version.js';
+import { getBranding } from './agency.js';
 
 /**
  * GET /api/version – public: product name and version (package.json), plus the demo-mode details the
@@ -9,7 +10,8 @@ export const versionModule: Module = {
   name: 'version',
   register(app) {
     app.router.get('/api/version', 'public', () => ({
-      name: APP_NAME,
+      name: getBranding(app).name || APP_NAME, // the agency's name, never the upstream product's, in front of clients
+      source: sourceHref(),
       version: APP_VERSION,
       node: process.versions.node,
       demo: app.services.demo?.info?.() ?? null,
