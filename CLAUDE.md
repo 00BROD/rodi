@@ -27,6 +27,12 @@ committed here will be published.
   then `npm run docs:gen`. (2026-12-09: review gating was removed but the page and tour still promised it.)
 - Results (guarantee view): counted from calls only; terms (target, go-live) are agency-only. Spec: docs/RODI-RESULTS.md.
 
+## Formatting
+- The repo has no formatter config and upstream code is not uniformly formatted. Never run prettier on an upstream file
+  (it reflows hundreds of untouched lines and buries the real diff). Match the surrounding style by hand; new files only:
+  `npx prettier --single-quote --print-width 160 --trailing-comma all`. (2026-12-09: voice-ai.ts went from ~40 to 228
+  changed lines; recovered with `git merge-file` against a formatted base.)
+
 ## Tests
 - Clean upstream already fails about 25 tests on the Mac (environment). Compare failures against a clean `main` worktree
   before blaming a change; rerun timeouts alone (the suite is load-sensitive).
