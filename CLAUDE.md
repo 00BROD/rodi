@@ -23,6 +23,9 @@ committed here will be published.
 - Reviews: never gate (every reviewer is offered the public profile) and never pick who gets asked by sentiment. Google
   policy and FTC 16 CFR 465. Tests: `tests/api.test.ts` (reputation), `tests/jarvis-bizdev.test.ts` (sentiment).
 - Consent: a consent box blocks a submit only when it is required.
+- When behavior changes, grep the UI, tour (`web/src/tour/`) and docs for copy that still promises the old behavior,
+  then `npm run docs:gen`. (2026-12-09: review gating was removed but the page and tour still promised it.)
+- Results (guarantee view): counted from calls only; terms (target, go-live) are agency-only. Spec: docs/RODI-RESULTS.md.
 
 ## Tests
 - Clean upstream already fails about 25 tests on the Mac (environment). Compare failures against a clean `main` worktree
