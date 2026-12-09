@@ -588,7 +588,7 @@ export const HANDBOOK_EN: Record<string, string> = {
 
   // Reputation
   'Bewertungen sammeln': 'Collecting reviews',
-  'Bewertungsanfragen senden: 4–5★ gehen zu Google, Kritik bleibt intern – plus Widget für die Website.': 'Send review requests: 4–5★ go to Google, criticism stays internal – plus a widget for the website.',
+  'Bewertungsanfragen senden: jede Bewertung kann zu Google, Kritik meldet sich zusätzlich bei dir – plus Widget für die Website.': 'Send review requests: every reviewer is offered Google, and criticism also alerts you – plus a widget for the website.',
   'Google-Unternehmensprofil': 'Google Business Profile',
   'Profil verbinden: alle Rezensionen, direkt antworten, Google-Beiträge veröffentlichen.': 'Connect the profile: all reviews, reply directly, publish Google posts.',
 

@@ -22,7 +22,7 @@ export function Reviews() {
   const max = Math.max(1, ...stats.distribution);
   return (
     <>
-      <PageHead title="Bewertungen" sub="Zufriedene Kunden landen auf deinem Google-Profil, Kritik bleibt intern">
+      <PageHead title="Bewertungen" sub="Jeder Kunde bekommt dein Google-Profil angeboten; Kritik meldet sich zusätzlich bei dir">
         <Link to="settings/reviews" className="btn secondary">
           Einstellungen
         </Link>

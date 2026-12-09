@@ -99,7 +99,7 @@ export const REVENUE_TOURS: Tour[] = [
   {
     id: 'reviews',
     title: 'Bewertungen sammeln',
-    summary: 'Bewertungsanfragen senden: 4–5★ gehen zu Google, Kritik bleibt intern – plus Widget für die Website.',
+    summary: 'Bewertungsanfragen senden: jede Bewertung kann zu Google, Kritik meldet sich zusätzlich bei dir – plus Widget für die Website.',
     icon: 'reviews',
     group: 'reputation',
     perm: 'reviews',
@@ -109,7 +109,7 @@ export const REVENUE_TOURS: Tour[] = [
     learned: ['Eine Bewertungsanfrage senden', 'Wie gute und kritische Bewertungen verteilt werden', 'Google-Bewertungen im Blick behalten', 'Das Bewertungs-Widget einbauen'],
     docs: { label: 'Google-Bewertungen', file: 'self-hosting.de', anchor: 'google-bewertungen' },
     steps: [
-      { title: 'Bewertungen', route: 'reviews', target: 'page-head', text: 'Zufriedene Kunden landen auf deinem Google-Profil, Kritik kommt erst einmal nur zu dir – so kannst du reagieren.' },
+      { title: 'Bewertungen', route: 'reviews', target: 'page-head', text: 'Jeder Kunde bekommt dein Google-Profil angeboten, egal wie er bewertet; Kritik meldet sich zusätzlich bei dir, damit du reagieren kannst.' },
       { title: 'Zahlen', target: 'reviews-stats', text: 'Durchschnitt, Antworten auf Anfragen und die Verteilung der Sterne.' },
       { title: 'Anfrage senden', target: 'reviews-request', text: 'Wähle Kontakt und Kanal (E-Mail/SMS). Das geht auch direkt am Kontakt oder automatisch per Workflow nach einem Termin.' },
       { title: 'Google', target: 'google-panel', optional: true, text: 'Mit verbundenem Google-Profil siehst du hier Sterne, Verlauf und neue Rezensionen – und kannst direkt antworten.' },
