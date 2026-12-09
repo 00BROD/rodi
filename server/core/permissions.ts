@@ -267,6 +267,7 @@ const ROUTES: [prefix: string, perm: Permission, readableByAll?: boolean][] = [
   ['/api/ads/insights', 'dashboard'],
   ['/api/ads/overview', 'campaigns'],
   ['/api/ads/campaigns', 'campaigns'],
+  ['/api/ads/campaign-numbers', 'campaigns'],
   ['/api/ads/review', 'campaigns'],
   ['/api/ads/audiences', 'campaigns'],
   ['/api/ads/targeting', 'campaigns'],

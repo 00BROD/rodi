@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, dt, money } from '../api';
+import { AdNumberCell, AdNumberHead, useAdNumbers } from './AdNumbers';
 import { Icon } from '../icons';
 import { Badge, Empty, Field, Input, Link, PageHead, Spinner, Stat, Tabs, act, confirmAsk, navigate, useLoad } from '../ui';
 import { RangePicker, ymd } from './Ads';
@@ -71,6 +72,7 @@ function Campaigns() {
   const [busy, setBusy] = useState(false);
   const qs = `from=${range.from}&to=${range.to}&model=last`;
   const { data, loading, reload } = useLoad(() => api.get(`/api/ads/campaigns?${qs}`), [qs]);
+  const numbers = useAdNumbers();
   const approvals = useLoad(() => api.get<any[]>('/api/ads/approvals').catch(() => []), []);
   const [dialog, setDialog] = useState<null | { kind: 'activate' | 'budget' | 'approve'; row?: Row; approval?: any }>(null);
   const anyConnected = data?.connected?.meta || data?.connected?.google;
@@ -164,6 +166,7 @@ function Campaigns() {
                     <th className="num">CTR</th>
                     <th className="num">Leads (CRM)</th>
                     <th className="num">CPL</th>
+                    <AdNumberHead />
                     <th />
                   </tr>
                 </thead>
@@ -187,6 +190,7 @@ function Campaigns() {
                         <td className="num">{m ? pct(m.ctr) : '–'}</td>
                         <td className="num">{m ? m.crm_leads : '–'}</td>
                         <td className="num">{m?.cpl_cents == null ? '–' : money(m.cpl_cents, m.currency)}</td>
+                        <AdNumberCell campaignId={(r.managed && r.id) || undefined} numbers={numbers} />
                         <td className="ads-actions">
                           {draft ? (
                             <>
