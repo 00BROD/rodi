@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { computeResults, type CallRow } from '../server/services/results.js';
+import { callbackDue, computeResults, type CallRow } from '../server/services/results.js';
+import { ymdInTz } from '../server/core/time.js';
 import { startTestApp } from './helpers.js';
 
 const TZ = 'America/Los_Angeles';
@@ -15,8 +16,8 @@ const call = (at: string, o: Partial<CallRow> = {}): CallRow => ({
   first_name: 'Ana',
   last_name: 'Ruiz',
   phone: '+15105550100',
-  message: '2014 Civic, grinding brakes',
-  summary: '',
+  vehicle: '2014 Honda Civic',
+  problem: 'Brakes grinding',
   ...o,
 });
 
@@ -33,26 +34,22 @@ describe('results: counting rules (services/results.ts)', () => {
 
   it('the same caller twice in 24h is one job; a day later it is a second', () => {
     const r = computeResults([call('2026-12-11T20:00:00Z'), call('2026-12-12T08:00:00Z'), call('2026-12-12T21:00:00Z')], terms, TZ, now);
-    expect(r.funnel).toEqual({ missed: 3, caught: 3, captured: 2 });
+    expect(r.funnel).toMatchObject({ missed: 3, caught: 3, captured: 2 });
   });
 
-  it('a call without name, phone or what they need is caught but not captured', () => {
+  it('a call without name, phone, vehicle or problem is caught but not captured', () => {
     const r = computeResults(
       [
         call('2026-12-11T20:00:00Z', { first_name: '', last_name: '' }),
         call('2026-12-12T20:00:00Z', { phone: '', from_number: '+2' }),
-        call('2026-12-13T20:00:00Z', {
-          message: '',
-          summary: ' ',
-          from_number: '+3',
-          phone: '+3',
-        }),
+        call('2026-12-13T20:00:00Z', { vehicle: ' ', from_number: '+3', phone: '+3' }),
+        call('2026-12-14T20:00:00Z', { problem: '', from_number: '+4', phone: '+4' }),
       ],
       terms,
       TZ,
       now,
     );
-    expect(r.funnel).toEqual({ missed: 3, caught: 3, captured: 0 });
+    expect(r.funnel).toMatchObject({ missed: 4, caught: 4, captured: 0 });
   });
 
   it('missed calls the receptionist did not take count as missed, answered calls not at all', () => {
@@ -74,7 +71,7 @@ describe('results: counting rules (services/results.ts)', () => {
       TZ,
       now,
     );
-    expect(r.funnel).toEqual({ missed: 1, caught: 0, captured: 0 });
+    expect(r.funnel).toMatchObject({ missed: 1, caught: 0, captured: 0 });
   });
 
   it('ring math: days left, met, dollars only with a ticket', () => {
@@ -97,6 +94,34 @@ describe('results: counting rules (services/results.ts)', () => {
   });
 });
 
+describe("results: callbacks (the shop's half of the deal)", () => {
+  // 2026-12-11 is a Friday. 10 am Pacific = 18:00Z.
+  it('is due by the end of the same business day; after 5 pm or on a weekend, the next business day', () => {
+    expect(callbackDue(new Date('2026-12-10T18:00:00Z'), TZ).toISOString()).toBe('2026-12-11T08:00:00.000Z'); // Thu 10 am → end of Thu
+    expect(callbackDue(new Date('2026-12-11T02:00:00Z'), TZ).toISOString()).toBe('2026-12-12T08:00:00.000Z'); // Thu 6 pm → end of Fri
+    expect(callbackDue(new Date('2026-12-12T02:00:00Z'), TZ).toISOString()).toBe('2026-12-15T08:00:00.000Z'); // Fri 6 pm → end of Mon
+    expect(callbackDue(new Date('2026-12-12T20:00:00Z'), TZ).toISOString()).toBe('2026-12-15T08:00:00.000Z'); // Sat noon → end of Mon
+  });
+
+  it('on time, late, waiting or overdue; a call to the number or a text to the contact counts, earlier contact does not', () => {
+    const terms = { target: 10, go_live: '2026-12-01' };
+    const rows = [
+      call('2026-12-07T18:00:00Z', { contact_id: 'a', phone: '+15105550001', from_number: '+15105550001' }), // Mon 10 am
+      call('2026-12-08T18:00:00Z', { contact_id: 'b', phone: '+15105550002', from_number: '+15105550002' }), // Tue 10 am
+      call('2026-12-09T18:00:00Z', { contact_id: 'c', phone: '+15105550003', from_number: '+15105550003' }), // Wed 10 am
+      call('2026-12-10T18:00:00Z', { contact_id: 'd', phone: '+15105550004', from_number: '+15105550004' }), // Thu 10 am
+    ];
+    const outreach = [
+      { contact_id: null, phone: '(510) 555-0001', at: '2026-12-07T21:00:00Z' }, // same afternoon, by number
+      { contact_id: 'b', phone: '', at: '2026-12-08T10:00:00Z' }, // before the call: does not count
+      { contact_id: 'b', phone: '', at: '2026-12-09T17:00:00Z' }, // next day
+    ];
+    const at = (now: string) => Object.fromEntries(computeResults(rows, terms, TZ, new Date(now), outreach).jobs.map((j) => [j.phone.slice(-1), j.callback]));
+    expect(at('2026-12-10T20:00:00Z')).toEqual({ '1': 'on_time', '2': 'late', '3': 'overdue', '4': 'waiting' });
+    expect(computeResults(rows, terms, TZ, new Date('2026-12-10T20:00:00Z'), outreach).funnel.called_back).toBe(1);
+  });
+});
+
 describe('results: API', () => {
   let t: Awaited<ReturnType<typeof startTestApp>>;
   beforeAll(async () => {
@@ -104,6 +129,70 @@ describe('results: API', () => {
     await t.setup();
   });
   afterAll(async () => t.close());
+
+  it('a text a person sends counts as a callback; an automatic text never does', async () => {
+    const db = t.app.db;
+    const loc = t.api.location;
+    const tz = t.app.location(loc)!.timezone;
+    await t.api.patch(`/api/agency/locations/${loc}/results`, { go_live: ymdInTz(new Date(Date.now() - 2 * 86_400_000), tz), target: 5 });
+    const k = (await t.api.post('/api/contacts', { first_name: 'Ana', last_name: 'Ruiz', phone: '+15105550123' })).data;
+    const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
+    db.insert('calls', {
+      id: 'call1',
+      location_id: loc,
+      contact_id: k.id,
+      direction: 'in',
+      from_number: '+15105550123',
+      status: 'completed',
+      answered: 1,
+      started_at: iso(3_600_000),
+      updated_at: iso(0),
+    });
+    db.insert('voice_ai_sessions', {
+      id: 'ses1',
+      location_id: loc,
+      call_id: 'call1',
+      call_sid: 'CA1',
+      contact_id: k.id,
+      vehicle: '2014 Honda Civic',
+      problem: 'Brakes grinding',
+      started_at: iso(3_600_000),
+      last_at: iso(0),
+    });
+    db.insert('conversations', { id: 'conv1', location_id: loc, contact_id: k.id, last_message_at: iso(0), created_at: iso(0) });
+    const text = (id: string, user_id: string | null) =>
+      db.insert('messages', {
+        id,
+        location_id: loc,
+        conversation_id: 'conv1',
+        contact_id: k.id,
+        channel: 'sms',
+        direction: 'out',
+        body: 'Hi Ana',
+        status: 'sent',
+        user_id,
+        created_at: iso(1_800_000),
+      });
+    text('auto', null); // e.g. the missed-call text-back
+    const job = async () => (await t.api.get('/api/results')).data.jobs.find((j: any) => j.call_id === 'call1');
+    expect((await job()).callback).not.toBe('on_time');
+    text('human', db.get<{ id: string }>('SELECT id FROM users LIMIT 1')!.id);
+    expect(await job()).toMatchObject({ callback: 'on_time', vehicle: '2014 Honda Civic', problem: 'Brakes grinding' });
+  });
+
+  it('a login limited to its own records sees only its own callers', async () => {
+    const loc = t.api.location;
+    await t.api.post('/api/users', { email: 'staff@shop.test', password: 'passwort-3', name: 'Staff', role: 'member', locations: [loc], permissions: ['results'] });
+    const r = await t.api.raw('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pghl': '1' }, body: JSON.stringify({ email: 'staff@shop.test', password: 'passwort-3' }) });
+    const cookie = r.headers.get('set-cookie')!.split(';')[0];
+    const staff = async () => (await (await t.api.raw('/api/results', { headers: { cookie, 'x-location-id': loc } })).json()).jobs.map((j: any) => j.call_id);
+    expect(await staff()).toContain('call1');
+    const own = Object.fromEntries(['contacts', 'companies', 'deals', 'tasks', 'conversations'].map((e) => [e, 'own']));
+    expect((await t.api.put('/api/sales/access', { enabled: true, unassigned: 'hide', rules: { default: { levels: own } } })).status).toBe(200);
+    expect(await staff()).not.toContain('call1');
+    expect((await t.api.get('/api/results')).data.jobs.map((j: any) => j.call_id)).toContain('call1'); // the admin still sees everything
+    await t.api.put('/api/sales/access', { enabled: false });
+  });
 
   it('the agency sets the terms; the owner reads them but cannot change them', async () => {
     const loc = t.api.location;

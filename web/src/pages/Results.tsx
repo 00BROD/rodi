@@ -8,16 +8,27 @@ interface Results {
   go_live: string | null;
   days_left: number | null;
   met: boolean;
-  funnel: { missed: number; caught: number; captured: number };
+  funnel: { missed: number; caught: number; captured: number; called_back: number };
   jobs: {
     call_id: string;
     at: string;
     name: string;
     phone: string;
-    what: string;
+    vehicle: string;
+    problem: string;
+    callback: 'on_time' | 'late' | 'waiting' | 'overdue';
+    called_back_at: string | null;
   }[];
   dollars_cents: number | null;
 }
+
+/** Callback state → label and color; red = nobody has called this lead back and the business day is over. */
+const CALLBACK = {
+  on_time: ['Yes, same day', 'var(--green, #16a34a)'],
+  late: ['Yes, late', 'var(--amber, #d97706)'],
+  waiting: ['Not yet', 'inherit'],
+  overdue: ['Not yet, overdue', 'var(--red, #dc2626)'],
+} as const;
 
 /** The guarantee view (docs/RODI-RESULTS.md): how many missed calls became captured jobs, against the promised number. */
 export function Results() {
@@ -74,7 +85,8 @@ export function Results() {
       <div className="stats">
         <Stat label="Missed calls" value={r.funnel.missed} />
         <Stat label="Answered for you" value={r.funnel.caught} />
-        <Stat label="Captured jobs" value={r.funnel.captured} sub="name, phone and what they need" />
+        <Stat label="Captured jobs" value={r.funnel.captured} sub="name, phone, vehicle and problem" />
+        <Stat label="Called back same day" value={`${r.funnel.called_back} of ${r.funnel.captured}`} sub="a call, or a text from your team" />
         {r.dollars_cents !== null && <Stat label="Estimated value" value={money(r.dollars_cents, 'USD')} sub="captured jobs × your average ticket" />}
       </div>
       <h3>Captured jobs</h3>
@@ -86,7 +98,9 @@ export function Results() {
                 <th>When</th>
                 <th>Name</th>
                 <th>Phone</th>
-                <th>What they need</th>
+                <th>Vehicle</th>
+                <th>Problem</th>
+                <th>Called back</th>
               </tr>
             </thead>
             <tbody>
@@ -97,7 +111,12 @@ export function Results() {
                   <td>
                     <a href={`tel:${j.phone}`}>{j.phone}</a>
                   </td>
-                  <td>{j.what}</td>
+                  <td>{j.vehicle}</td>
+                  <td>{j.problem}</td>
+                  <td style={{ color: CALLBACK[j.callback][1], fontWeight: j.callback === 'overdue' ? 600 : undefined }}>
+                    {CALLBACK[j.callback][0]}
+                    {j.called_back_at && <div className="muted">{dt(j.called_back_at)}</div>}
+                  </td>
                 </tr>
               ))}
             </tbody>

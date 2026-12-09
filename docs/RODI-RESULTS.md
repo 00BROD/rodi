@@ -1,6 +1,7 @@
 # Results: the guarantee view
 
-Status: spec approved 2026-12-09. Slice 1 built (ring, funnel, captured-jobs list).
+Status: spec approved 2026-12-09. Slices 1 and 2 built: ring, funnel, captured-jobs list; the receptionist speaks English
+(default), Spanish or German by voice and saves vehicle and problem; callback check.
 
 **Problem.** The shop pays each month for one promise: missed calls become captured jobs. Today the fork logs calls but
 nowhere shows the owner "you missed X, we caught Y, Z of the N we promised, D days left". Without that page, the
@@ -46,6 +47,9 @@ left, met) · summary never sends · owner cannot change the target.
    message; this is the one real gap), plus the callback check.
 3. **Monday summary + agency Clients list** showing every client's ring.
 
-## Open risk
-- The receptionist's script and defaults are German today. Slice 2 needs the US script (EN/ES) that asks for vehicle
-  and problem. Without it no call meets the "captured" bar.
+## Known limits
+- One language per number: the voice picks English or Spanish. A caller switching language mid-call is not followed yet
+  (Twilio speech recognition listens for one language per turn).
+- Business day = Mon–Fri, due by midnight; after 5 pm or on a weekend, the next business day. No holidays, no opening
+  hours yet.
+- The "own voice" live stream path (Settings → Voice) keeps its own language setting.
