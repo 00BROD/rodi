@@ -1,0 +1,29 @@
+# Rodi fork of HyperLevel: working rules
+
+This repository is a fork of HyperLevel (AGPL-3.0-only), shipped to clients as Rodi. Treat it as public: whatever is
+committed here will be published.
+
+## License
+- AGPL-3.0 §13: every user reaching the app over a network must be offered the running source. `SOURCE_URL` (+ `GIT_COMMIT`)
+  drive the Source link (`server/modules/source-link.ts`, `web/src/demo.tsx`). Never ship a deploy without `SOURCE_URL`.
+- Keep LICENSE, NOTICE and upstream attribution. Rebrand display text only.
+- Never copy code from rodi-platform (the separate, closed Leadmaxxing app) into this repo. Leadmaxxing features are rebuilt
+  here from their behavior, on this codebase's own module API (`server/core/app.ts` `Module`, `server/modules/index.ts`).
+
+## Commit hygiene
+- No secrets, `.env*`, client data or `demo-data/` (ignored). Scan the diff for keys, emails, phones and local paths before
+  every commit.
+- Before calling a module "done": it is registered in `server/modules/index.ts`, both typechecks are clean
+  (`npx tsc -p tsconfig.server.json --noEmit`, same for `tsconfig.web.json`) and it has a test that fails without it.
+  (2026-12-09: a "LeadMax module" was committed that was never registered and targeted APIs that do not exist.)
+
+## Product rules
+- Defaults: brand "Rodi", language English. Client-facing text never says HyperLevel: `t()` strings are swapped at the
+  translation layer, JSX text outside `t()` uses `productName()` (`web/src/i18n/index.ts`).
+- Reviews: never gate (every reviewer is offered the public profile) and never pick who gets asked by sentiment. Google
+  policy and FTC 16 CFR 465. Tests: `tests/api.test.ts` (reputation), `tests/jarvis-bizdev.test.ts` (sentiment).
+- Consent: a consent box blocks a submit only when it is required.
+
+## Tests
+- Clean upstream already fails about 25 tests on the Mac (environment). Compare failures against a clean `main` worktree
+  before blaming a change; rerun timeouts alone (the suite is load-sensitive).
