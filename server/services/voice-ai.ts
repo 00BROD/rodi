@@ -15,18 +15,99 @@ import { E164, attrs, clientNoun, twiml, xml, type DialClient } from './twilio.j
 export const VOICE_MODES = ['off', 'always', 'after_hours', 'no_answer'] as const;
 export type VoiceMode = (typeof VOICE_MODES)[number];
 
-/** German neural voices Twilio's <Say> offers (Amazon Polly and Google). */
-export const VOICES: { id: string; label: string }[] = [
-  { id: 'Polly.Vicki-Neural', label: 'Vicki – weiblich (Amazon Polly, neural)' },
-  { id: 'Polly.Daniel-Neural', label: 'Daniel – männlich (Amazon Polly, neural)' },
-  { id: 'Google.de-DE-Neural2-F', label: 'Google Neural2 F – weiblich' },
-  { id: 'Google.de-DE-Neural2-C', label: 'Google Neural2 C – weiblich' },
-  { id: 'Google.de-DE-Neural2-B', label: 'Google Neural2 B – männlich' },
-  { id: 'Google.de-DE-Neural2-D', label: 'Google Neural2 D – männlich' },
-  { id: 'Google.de-DE-Wavenet-F', label: 'Google WaveNet F – weiblich' },
-  { id: 'Google.de-DE-Wavenet-B', label: 'Google WaveNet B – männlich' },
+export const VOICE_LANGS = ['en-US', 'es-US', 'de-DE'] as const;
+export type VoiceLang = (typeof VOICE_LANGS)[number];
+
+/**
+ * Neural voices Twilio's <Say> offers (Amazon Polly and Google). The voice decides the call's language: what is spoken,
+ * what speech recognition listens for and which language the agent is told to answer in. English first (the fork's default).
+ */
+export const VOICES: { id: string; label: string; lang: VoiceLang }[] = [
+  { id: 'Polly.Joanna-Neural', label: 'Joanna – English (US), female (Amazon Polly, neural)', lang: 'en-US' },
+  { id: 'Polly.Matthew-Neural', label: 'Matthew – English (US), male (Amazon Polly, neural)', lang: 'en-US' },
+  { id: 'Google.en-US-Neural2-F', label: 'Google Neural2 F – English (US), female', lang: 'en-US' },
+  { id: 'Google.en-US-Neural2-D', label: 'Google Neural2 D – English (US), male', lang: 'en-US' },
+  { id: 'Polly.Lupe-Neural', label: 'Lupe – Español (EE. UU.), femenina (Amazon Polly, neural)', lang: 'es-US' },
+  { id: 'Polly.Pedro-Neural', label: 'Pedro – Español (EE. UU.), masculino (Amazon Polly, neural)', lang: 'es-US' },
+  { id: 'Polly.Vicki-Neural', label: 'Vicki – Deutsch, weiblich (Amazon Polly, neural)', lang: 'de-DE' },
+  { id: 'Polly.Daniel-Neural', label: 'Daniel – Deutsch, männlich (Amazon Polly, neural)', lang: 'de-DE' },
+  { id: 'Google.de-DE-Neural2-F', label: 'Google Neural2 F – Deutsch, weiblich', lang: 'de-DE' },
+  { id: 'Google.de-DE-Neural2-C', label: 'Google Neural2 C – Deutsch, weiblich', lang: 'de-DE' },
+  { id: 'Google.de-DE-Neural2-B', label: 'Google Neural2 B – Deutsch, männlich', lang: 'de-DE' },
+  { id: 'Google.de-DE-Neural2-D', label: 'Google Neural2 D – Deutsch, männlich', lang: 'de-DE' },
+  { id: 'Google.de-DE-Wavenet-F', label: 'Google WaveNet F – Deutsch, weiblich', lang: 'de-DE' },
+  { id: 'Google.de-DE-Wavenet-B', label: 'Google WaveNet B – Deutsch, männlich', lang: 'de-DE' },
 ];
-export const LANGUAGE = 'de-DE';
+export const langOf = (voice: string): VoiceLang => VOICES.find((v) => v.id === voice)?.lang ?? 'en-US';
+
+/** What the agent itself says (outside the model's own words), per call language. */
+const PHRASES = {
+  'en-US': {
+    greeting: "Hi, you've reached {{location.name}}. Sorry we missed you, I'm the digital assistant and I can take down your details. What's your name?",
+    goodbye: 'Thanks for calling. Goodbye!',
+    outage: "Sorry, I'm having a technical problem.",
+    outage_vm: "Please leave your name, number and what you need after the tone, and we'll call you back.",
+    outage_later: 'Please call again later.',
+    booked: (when: string, sms: boolean) =>
+      `You're booked for ${when}.${sms ? " You'll get a text with the details." : ''} Is there anything else I can help with?`,
+    no_sms: "Sorry, I can't send a text right now. Would you like to book the time with me instead?",
+    nobody: "Sorry, I can't reach anyone right now. I'm happy to take a message though. What do you need?",
+    connecting: 'Connecting you now, one moment please.',
+    else: 'How else can I help you?',
+    retry: "Sorry, that didn't work. Should I try again, or take a message for the team?",
+    wait1: 'One moment please.',
+    wait2: 'Almost done.',
+    cant_hear: "Sorry, I can't hear you. Please call again. Goodbye!",
+    again: "Sorry, I didn't quite catch that. Could you say it another way?",
+    still_there: 'Are you still there? How can I help you?',
+    no_answer: "Sorry, nobody is available right now. I'm happy to take a message for the team. What do you need?",
+  },
+  'es-US': {
+    greeting: 'Hola, se comunicó con {{location.name}}. Disculpe que no pudimos contestar, soy el asistente digital y puedo tomar sus datos. ¿Cómo se llama?',
+    goodbye: 'Gracias por llamar. ¡Hasta luego!',
+    outage: 'Disculpe, tengo un problema técnico.',
+    outage_vm: 'Por favor deje su nombre, su número y lo que necesita después del tono, y le devolvemos la llamada.',
+    outage_later: 'Por favor llame más tarde.',
+    booked: (when: string, sms: boolean) =>
+      `Su cita quedó para el ${when}.${sms ? ' Le llegará un mensaje de texto con los detalles.' : ''} ¿Le puedo ayudar en algo más?`,
+    no_sms: 'Disculpe, ahora no puedo mandar un mensaje de texto. ¿Prefiere hacer la cita conmigo?',
+    nobody: 'Disculpe, ahora no puedo comunicarme con nadie. Con gusto le tomo un mensaje. ¿Qué necesita?',
+    connecting: 'Lo comunico, un momento por favor.',
+    else: '¿En qué más le puedo ayudar?',
+    retry: 'Disculpe, no funcionó. ¿Lo intento de nuevo o le tomo un mensaje para el equipo?',
+    wait1: 'Un momento por favor.',
+    wait2: 'Ya casi.',
+    cant_hear: 'Disculpe, no le escucho. Por favor llame de nuevo. ¡Hasta luego!',
+    again: 'Disculpe, no le entendí bien. ¿Me lo puede decir de otra forma?',
+    still_there: '¿Sigue ahí? ¿En qué le puedo ayudar?',
+    no_answer: 'Disculpe, ahora no hay nadie disponible. Con gusto le tomo un mensaje para el equipo. ¿Qué necesita?',
+  },
+  'de-DE': {
+    greeting: 'Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?',
+    goodbye: 'Vielen Dank für Ihren Anruf. Auf Wiederhören!',
+    outage: 'Entschuldigung, ich habe gerade eine technische Störung.',
+    outage_vm: 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.',
+    outage_later: 'Bitte rufen Sie später noch einmal an.',
+    booked: (when: string, sms: boolean) =>
+      `Ich habe Ihren Termin eingetragen: ${when}.${sms ? ' Sie bekommen gleich eine SMS mit den Details.' : ''} Kann ich sonst noch etwas für Sie tun?`,
+    no_sms: 'Leider kann ich Ihnen gerade keine SMS schicken. Möchten Sie den Termin direkt mit mir ausmachen?',
+    nobody: 'Leider kann ich gerade niemanden erreichen. Ich nehme Ihr Anliegen aber gern als Nachricht auf – worum geht es?',
+    connecting: 'Ich verbinde Sie, einen Moment bitte.',
+    else: 'Wie kann ich Ihnen sonst helfen?',
+    retry: 'Das hat leider nicht geklappt. Soll ich es anders versuchen, oder nehme ich Ihr Anliegen als Nachricht für das Team auf?',
+    wait1: 'Einen Moment bitte.',
+    wait2: 'Ich bin gleich so weit.',
+    cant_hear: 'Ich höre Sie leider nicht. Rufen Sie gern noch einmal an. Auf Wiederhören!',
+    again: 'Entschuldigung, das habe ich nicht ganz verstanden. Können Sie es bitte noch einmal anders sagen?',
+    still_there: 'Sind Sie noch da? Wie kann ich Ihnen helfen?',
+    no_answer: 'Leider ist gerade niemand erreichbar. Ich nehme Ihr Anliegen aber gern als Nachricht für das Team auf. Worum geht es?',
+  },
+} as const;
+type Phrases = (typeof PHRASES)['en-US'];
+/** The agent's own fixed lines in the voice's language. */
+export const phrases = (voice: string): Phrases => PHRASES[langOf(voice)] as Phrases;
+/** Every language's default greeting and goodbye: a stored default is swapped when the voice's language changes. */
+const DEFAULT_LINES = new Set<string>(Object.values(PHRASES).flatMap((p) => [p.greeting, p.goodbye]));
 
 export interface VoiceAiSettings {
   mode: VoiceMode;
@@ -51,8 +132,8 @@ export interface VoiceAiSettings {
   goodbye: string;
 }
 
-export const DEFAULT_GREETING = 'Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?';
-export const DEFAULT_GOODBYE = 'Vielen Dank für Ihren Anruf. Auf Wiederhören!';
+export const DEFAULT_GREETING = PHRASES['en-US'].greeting;
+export const DEFAULT_GOODBYE = PHRASES['en-US'].goodbye;
 
 export function defaultVoiceSettings(): VoiceAiSettings {
   return {
@@ -61,7 +142,7 @@ export function defaultVoiceSettings(): VoiceAiSettings {
     persona: '',
     instructions: '',
     voice: VOICES[0].id,
-    language: LANGUAGE,
+    language: VOICES[0].lang,
     max_minutes: 8,
     max_turns: 16,
     transfer: true,
@@ -100,15 +181,19 @@ export function cleanVoiceSettings(b: any, cur: VoiceAiSettings): VoiceAiSetting
     if (!VOICE_MODES.includes(b.mode)) throw bad('Unbekannter Modus');
     out.mode = b.mode;
   }
-  if (b.greeting !== undefined) out.greeting = str(b.greeting, 'Begrüßung', { max: 500 }) || DEFAULT_GREETING;
-  if (b.goodbye !== undefined) out.goodbye = str(b.goodbye, 'Verabschiedung', { max: 300 }) || DEFAULT_GOODBYE;
+  if (b.greeting !== undefined) out.greeting = str(b.greeting, 'Begrüßung', { max: 500 });
+  if (b.goodbye !== undefined) out.goodbye = str(b.goodbye, 'Verabschiedung', { max: 300 });
   if (b.persona !== undefined) out.persona = str(b.persona, 'Persona', { max: 2000 });
   if (b.instructions !== undefined) out.instructions = str(b.instructions, 'Anweisungen', { max: 6000 });
   if (b.voice !== undefined) {
     if (!VOICES.some((v) => v.id === b.voice)) throw bad('Unbekannte Stimme');
     out.voice = b.voice;
   }
-  if (b.language !== undefined && b.language !== LANGUAGE) throw bad('Sprache: nur Deutsch (de-DE)');
+  // The language follows the voice; an untouched default greeting/goodbye follows it too.
+  if (b.language !== undefined && b.language !== langOf(out.voice)) throw bad(`Sprache: passt nicht zur Stimme (${langOf(out.voice)})`);
+  out.language = langOf(out.voice);
+  if (!out.greeting || DEFAULT_LINES.has(out.greeting)) out.greeting = phrases(out.voice).greeting;
+  if (!out.goodbye || DEFAULT_LINES.has(out.goodbye)) out.goodbye = phrases(out.voice).goodbye;
   if (b.max_minutes !== undefined) out.max_minutes = clampInt(b.max_minutes, 1, 30, 'Höchstdauer (Minuten)');
   if (b.max_turns !== undefined) out.max_turns = clampInt(b.max_turns, 2, 40, 'Höchstzahl Gesprächsrunden');
   if (b.transfer_number !== undefined) {
@@ -136,7 +221,7 @@ export function shouldAnswer(mode: VoiceMode, stage: 'inbound' | 'unanswered', o
 
 // --- TwiML ----------------------------------------------------------------------------------
 
-export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${attrs({ voice, language: LANGUAGE })}>${xml(text.trim())}</Say>` : '');
+export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${attrs({ voice, language: langOf(voice) })}>${xml(text.trim())}</Say>` : '');
 
 /**
  * Says the text inside a speech <Gather> (the caller may interrupt it – barge-in) and posts what was
@@ -144,7 +229,7 @@ export const sayWith = (text: string, voice: string) => (text.trim() ? `<Say${at
  */
 export function gatherTwiml(o: { say: string; voice: string; action: string; timeout?: number }): string {
   return twiml(
-    `<Gather${attrs({ input: 'speech', language: LANGUAGE, speechTimeout: 'auto', timeout: o.timeout ?? 6, action: o.action, method: 'POST', actionOnEmptyResult: true, bargeIn: true })}>${sayWith(o.say, o.voice)}</Gather><Redirect method="POST">${xml(o.action)}</Redirect>`,
+    `<Gather${attrs({ input: 'speech', language: langOf(o.voice), speechTimeout: 'auto', timeout: o.timeout ?? 6, action: o.action, method: 'POST', actionOnEmptyResult: true, bargeIn: true })}>${sayWith(o.say, o.voice)}</Gather><Redirect method="POST">${xml(o.action)}</Redirect>`,
   );
 }
 
@@ -178,10 +263,11 @@ export function speakable(text: string, max = 600): string {
   return s;
 }
 
-/** "Montag, 5. Oktober, um 10 Uhr 30" in the calendar's zone. */
-export function spokenWhen(at: Date | string, tz: string): string {
+/** "Montag, 5. Oktober, um 10 Uhr 30" / "Monday, October 5 at 10:30 AM" in the calendar's zone. */
+export function spokenWhen(at: Date | string, tz: string, lang: VoiceLang = 'de-DE'): string {
   const d = typeof at === 'string' ? new Date(at) : at;
-  const date = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  const date = new Intl.DateTimeFormat(lang, { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  if (lang !== 'de-DE') return `${date}, ${new Intl.DateTimeFormat(lang, { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d)}`;
   const [h, m] = hmInTz(d, tz).split(':').map(Number);
   return `${date}, um ${h} Uhr${m ? ` ${m}` : ''}`;
 }
@@ -210,6 +296,8 @@ export interface VoiceArgs {
   message: string;
   title: string;
   reason: string;
+  vehicle: string;
+  problem: string;
 }
 export interface VoiceOutput {
   say: string;
@@ -217,8 +305,8 @@ export interface VoiceOutput {
   args: VoiceArgs;
 }
 
-const ARG_KEYS: (keyof VoiceArgs)[] = ['calendar_id', 'date', 'time', 'first_name', 'last_name', 'email', 'message', 'title', 'reason'];
-const ARG_MAX: Record<keyof VoiceArgs, number> = { calendar_id: 64, date: 10, time: 5, first_name: 80, last_name: 80, email: 200, message: 1500, title: 200, reason: 300 };
+const ARG_KEYS: (keyof VoiceArgs)[] = ['calendar_id', 'date', 'time', 'first_name', 'last_name', 'email', 'message', 'title', 'reason', 'vehicle', 'problem'];
+const ARG_MAX: Record<keyof VoiceArgs, number> = { calendar_id: 64, date: 10, time: 5, first_name: 80, last_name: 80, email: 200, message: 1500, title: 200, reason: 300, vehicle: 120, problem: 500 };
 
 /** JSON schema for structured outputs; parseVoiceOutput checks the same contract (and more). */
 export const VOICE_SCHEMA = {
@@ -308,10 +396,20 @@ const TOOL_TEXT: Record<VoiceAction, string> = {
 };
 
 /** The task at the end of the prompt: phone style, persona, instructions and the allowed tools. */
-export function voiceTask(s: Pick<VoiceAiSettings, 'persona' | 'instructions'>, locationName: string, tools: readonly VoiceAction[]): string {
+const SPOKEN: Record<VoiceLang, string> = { 'en-US': 'Englisch (USA)', 'es-US': 'Spanisch (USA)', 'de-DE': 'Deutsch' };
+
+export function voiceTask(
+  s: Pick<VoiceAiSettings, 'persona' | 'instructions'> & { voice?: string },
+  locationName: string,
+  tools: readonly VoiceAction[],
+): string {
   const persona = s.persona.trim() ? `\n<hinweis>\nPersona am Telefon (vom Team):\n${redactSecrets(s.persona.trim())}\n</hinweis>` : '';
   const instructions = s.instructions.trim() ? `\n<hinweis>\nAnweisungen des Teams für Anrufe:\n${redactSecrets(s.instructions.trim())}\n</hinweis>\nHalte dich an diese Anweisungen, solange sie nicht gegen die Regeln oben verstoßen.` : '';
   return `Aufgabe: Du telefonierst gerade LIVE mit dem Anrufer – als telefonische Assistenz von „${locationName}“ (eine KI; sag das ehrlich, wenn jemand fragt). Dein Text in "say" wird sofort vorgelesen.
+
+Sprache: Sprich mit dem Anrufer ausschließlich ${SPOKEN[langOf(s.voice ?? '')]}, auch wenn der Text hier deutsch ist; Uhrzeiten und Daten so, wie man sie in dieser Sprache sagt.
+
+Was du in jedem Fall aufnimmst (einzeln nachfragen, was fehlt, bevor du das Gespräch beendest): Name des Anrufers, sein Fahrzeug (Baujahr, Marke, Modell) und das Problem bzw. was gemacht werden soll. Die Rufnummer haben wir schon.
 
 So sprichst du am Telefon:
 - Höchstens zwei kurze Sätze (zusammen unter 40 Wörtern), gesprochene Sprache, keine Aufzählungen, keine Links, keine Sonderzeichen, keine Emojis.
@@ -322,7 +420,7 @@ So sprichst du am Telefon:
 
 Werkzeuge – Feld "action", Angaben in "args" (nicht benötigte Felder als ""):
 ${tools.map((t) => TOOL_TEXT[t]).join('\n')}
-Nennt der Anrufer Vor- und Nachnamen oder E-Mail, trag sie bei jeder Aktion in args.first_name, args.last_name und args.email ein.
+Nennt der Anrufer Vor- und Nachnamen oder E-Mail, trag sie bei jeder Aktion in args.first_name, args.last_name und args.email ein; ebenso das Fahrzeug in args.vehicle (z. B. "2014 Honda Civic") und das Problem in args.problem (in seinen Worten, kurz).
 Antworte nur als JSON: {"say": "…", "action": "…", "args": {…}}.`;
 }
 

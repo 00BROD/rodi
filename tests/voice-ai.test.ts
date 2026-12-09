@@ -25,7 +25,19 @@ const TWILIO_NUMBER = '+4930123456';
 const MOBILE = '+4915112345678';
 const KEY = 'sk-ant-api03-testkey-abcdefghijklmnopqrstuvwxyz0123';
 const callSid = (n: number) => `CA${String(n).padStart(32, '0')}`;
-const EMPTY_ARGS = { calendar_id: '', date: '', time: '', first_name: '', last_name: '', email: '', message: '', title: '', reason: '' };
+const EMPTY_ARGS = {
+  calendar_id: '',
+  date: '',
+  time: '',
+  first_name: '',
+  last_name: '',
+  email: '',
+  message: '',
+  title: '',
+  reason: '',
+  vehicle: '',
+  problem: '',
+};
 
 /** Fake Claude: every request is recorded; `respond` decides the model's JSON for the voice turns. */
 type Reply = { status: number; json: any };
@@ -119,7 +131,7 @@ describe('voice agent building blocks', () => {
     expect(ok({ say: '', action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'say leer' });
     expect(ok({ say: 'x'.repeat(801), action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'say ungültig' });
     expect(VOICE_SCHEMA.properties.action.enum).toContain('book_appointment');
-    expect(VOICE_SCHEMA.properties.args.required).toHaveLength(9);
+    expect(VOICE_SCHEMA.properties.args.required).toHaveLength(11);
   });
 
   it('builds the speech loop TwiML with barge-in and escapes text', () => {
@@ -154,7 +166,15 @@ describe('voice agent building blocks', () => {
     const d = defaultVoiceSettings();
     expect(() => cleanVoiceSettings({ voice: 'Alice' }, d)).toThrow('Unbekannte Stimme');
     expect(() => cleanVoiceSettings({ max_turns: 100 }, d)).toThrow('2 bis 40');
-    expect(() => cleanVoiceSettings({ language: 'en-US' }, d)).toThrow('de-DE');
+    // the language follows the voice (English by default); an untouched default greeting follows it too
+    expect(() => cleanVoiceSettings({ language: 'de-DE' }, d)).toThrow('en-US');
+    expect(cleanVoiceSettings({ voice: 'Polly.Vicki-Neural' }, d)).toMatchObject({
+      language: 'de-DE',
+      greeting: expect.stringContaining('Guten Tag'),
+      goodbye: expect.stringContaining('Wiederhören'),
+    });
+    expect(cleanVoiceSettings({ voice: 'Polly.Lupe-Neural' }, d)).toMatchObject({ language: 'es-US', greeting: expect.stringContaining('Hola') });
+    expect(cleanVoiceSettings({ voice: 'Polly.Vicki-Neural', greeting: 'Werkstatt Huber, hallo!' }, d).greeting).toBe('Werkstatt Huber, hallo!');
     expect(() => cleanVoiceSettings({ transfer_number: '12' }, d)).toThrow('+49');
     expect(cleanVoiceSettings({ transfer_number: '0151 2223334', mode: 'no_answer' }, d)).toMatchObject({ transfer_number: '+491512223334', mode: 'no_answer' });
     const task = voiceTask({ persona: 'Wir duzen.', instructions: 'Notfälle sofort weiterverbinden.' }, 'Praxis', ['none', 'take_message', 'end_call']);
@@ -172,7 +192,7 @@ describe('voice agent building blocks', () => {
 describe('KI-Telefonagent', () => {
   it('stores settings and refuses unknown calendars and voices', async () => {
     const s = (await t.api.get('/api/voice-ai/settings')).data;
-    expect(s.settings).toMatchObject({ mode: 'off', voice: 'Polly.Vicki-Neural', language: 'de-DE', max_turns: 16 });
+    expect(s.settings).toMatchObject({ mode: 'off', voice: 'Polly.Joanna-Neural', language: 'en-US', max_turns: 16 });
     expect(s.ai_ready).toBe(true);
     expect(s.calendars.map((c: any) => c.id)).toContain(calendarId);
     expect((await t.api.put('/api/voice-ai/settings', { calendar_ids: ['nope'] })).status).toBe(400);
@@ -329,6 +349,36 @@ describe('KI-Telefonagent', () => {
     expect(ses.message).toContain('Kostenvoranschlag');
     expect(callBySid(sid)).toMatchObject({ status: 'completed', duration: 75 });
     expect(events.find((e) => e.type === 'voice_ai.completed' && e.data.sessionId === ses.id)!.data).toMatchObject({ outcome: 'message', transferred: false });
+  });
+
+  it("speaks the voice's language and keeps the caller's vehicle and problem (Results counts them)", async () => {
+    await t.api.put('/api/voice-ai/settings', { voice: 'Polly.Joanna-Neural' });
+    const sid = callSid(31);
+    const hi = await hook('voice', { CallSid: sid, From: '+15105550123', To: TWILIO_NUMBER });
+    expect(hi.text).toContain('<Gather input="speech" language="en-US"');
+    expect(hi.text).toContain('<Say voice="Polly.Joanna-Neural" language="en-US">');
+    expect((await speak(sid, 0, '')).text).toContain('Are you still there?');
+    respond = (p) => {
+      expect(p).toContain('ausschließlich Englisch (USA)');
+      expect(p).toContain('Fahrzeug (Baujahr, Marke, Modell)');
+      return {
+        say: 'Got it, Ana. What seems to be the problem?',
+        action: 'none',
+        args: { ...EMPTY_ARGS, first_name: 'Ana', last_name: 'Ruiz', vehicle: '2014 Honda Civc' },
+      };
+    };
+    await speak(sid, 0, "It's Ana Ruiz, I have a 2014 Honda Civic.");
+    respond = () => ({
+      say: 'Thanks, the team will call you back today.',
+      action: 'none',
+      args: { ...EMPTY_ARGS, vehicle: '2014 Honda Civic', problem: 'Brakes grinding when stopping' },
+    });
+    await speak(sid, 1, 'Actually a Civic. The brakes grind when I stop.');
+    // the latest thing the caller said wins (they corrected the model)
+    expect(sessionBySid(sid)).toMatchObject({ vehicle: '2014 Honda Civic', problem: 'Brakes grinding when stopping' });
+    await hook('voice-status', { CallSid: sid, CallStatus: 'completed', CallDuration: '40' });
+    await flush();
+    await t.api.put('/api/voice-ai/settings', { voice: 'Google.de-DE-Neural2-F' });
   });
 
   it('ends after two silences and when the turn cap is reached', async () => {

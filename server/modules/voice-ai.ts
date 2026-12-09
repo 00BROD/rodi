@@ -26,6 +26,8 @@ import {
   slotLines,
   speakable,
   spokenWhen,
+  langOf,
+  phrases,
   transferTwiml,
   voiceTask,
   withVoiceDefaults,
@@ -101,6 +103,11 @@ export const voiceAiModule: Module = {
       CREATE INDEX voice_ai_sessions_started ON voice_ai_sessions(location_id, started_at);
       CREATE INDEX voice_ai_sessions_open ON voice_ai_sessions(ended_at, last_at);
       `,
+    ],
+    // The job the caller needs (Results counts a captured job only with both, docs/RODI-RESULTS.md).
+    [
+      '002-job',
+      `ALTER TABLE voice_ai_sessions ADD COLUMN vehicle TEXT NOT NULL DEFAULT ''; ALTER TABLE voice_ai_sessions ADD COLUMN problem TEXT NOT NULL DEFAULT '';`,
     ],
   ],
   register(app) {
@@ -205,7 +212,7 @@ export const voiceAiModule: Module = {
       const call = getCall(ses.call_id);
       const cfg = telephonyConfig(app, loc.id);
       db.run(`UPDATE calls SET answered = 0, answered_at = NULL, status = 'ringing', reason = 'ai_error', updated_at = ? WHERE id = ?`, now(), ses.call_id);
-      const line = `Entschuldigung, ich habe gerade eine technische Störung. ${cfg.s.voicemail ? 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.' : 'Bitte rufen Sie später noch einmal an.'}`;
+      const line = `${phrases(s.voice).outage} ${cfg.s.voicemail ? phrases(s.voice).outage_vm : phrases(s.voice).outage_later}`;
       say(ses, 'agent', line);
       if (!cfg.s.voicemail) {
         if (call) finalizeCall(app, getCall(ses.call_id)!, 'missed', { reason: 'ai_error' });
@@ -291,6 +298,12 @@ export const voiceAiModule: Module = {
     // --- tools ---------------------------------------------------------------------------
     /** Names/e-mail the caller gave: fills empty contact fields (never overwrites), creates a contact if there is none. */
     const applyLead = (loc: LocationRow, ses: Session, a: VoiceArgs): Contact | undefined => {
+      // Vehicle and problem: the latest the caller said wins (they correct themselves).
+      const job = {
+        ...(a.vehicle && a.vehicle !== ses.vehicle ? { vehicle: a.vehicle } : {}),
+        ...(a.problem && a.problem !== ses.problem ? { problem: a.problem } : {}),
+      };
+      if (Object.keys(job).length) save(ses, job);
       let contact = ses.contact_id ? getContact(app, loc.id, ses.contact_id) : undefined;
       const patch: Record<string, string> = {};
       if (a.first_name && !contact?.first_name) patch.first_name = a.first_name;
@@ -361,7 +374,7 @@ export const voiceAiModule: Module = {
               publicInput: true,
             });
             if (!ses.contact_id && appt.contact_id) attachContact(ses, appt.contact_id);
-            const when = spokenWhen(appt.start_at, cal.timezone);
+            const when = spokenWhen(appt.start_at, cal.timezone, langOf(s.voice));
             save(ses, { appointment_id: appt.id });
             record(ses, 'book_appointment', true, `Termin gebucht: ${cal.name}, ${formatInTz(appt.start_at, cal.timezone)}`, 'booked');
             const booked = getContact(app, loc.id, appt.contact_id);
@@ -377,7 +390,7 @@ export const voiceAiModule: Module = {
                 ignoreDnd: true,
               }).catch(() => undefined);
             }
-            return { line: `Ich habe Ihren Termin eingetragen: ${when}.${sms ? ' Sie bekommen gleich eine SMS mit den Details.' : ''} Kann ich sonst noch etwas für Sie tun?` };
+            return { line: phrases(s.voice).booked(when, !!sms) };
           } catch (e) {
             const msg = e instanceof HttpError && e.status === 409 ? 'Dieser Termin ist leider nicht (mehr) frei.' : (e as Error).message;
             record(ses, 'book_appointment', false, `Buchung ${a.date} ${a.time} fehlgeschlagen: ${msg}`);
@@ -426,7 +439,7 @@ export const voiceAiModule: Module = {
             target = upsertContact(app, loc.id, { phone: callerPhone(ses) }, { source: SOURCE }).contact;
             attachContact(ses, target.id);
           }
-          if (!cal || !target?.phone) return { line: 'Leider kann ich Ihnen gerade keine SMS schicken. Möchten Sie den Termin direkt mit mir ausmachen?' };
+          if (!cal || !target?.phone) return { line: phrases(s.voice).no_sms };
           const m = await sendToContact(app, loc.id, { contactId: target.id, channel: 'sms', body: `Hier können Sie Ihren Termin bei ${loc.name} buchen: ${app.baseUrl()}/book/${cal.slug}`, source: SOURCE, ignoreDnd: true });
           const ok = m.status !== 'failed';
           record(ses, 'send_booking_link', ok, ok ? `Buchungslink per SMS geschickt (${cal.name})` : `SMS fehlgeschlagen: ${m.error}`, 'sms_link');
@@ -435,10 +448,10 @@ export const voiceAiModule: Module = {
         case 'transfer': {
           const call = getCall(ses.call_id);
           const tg = s.transfer && ses.transfer_status !== 'failed' ? transferTargets(loc, s, call) : { numbers: [], clients: [] };
-          if (!tg.numbers.length && !tg.clients.length) return { line: 'Leider kann ich gerade niemanden erreichen. Ich nehme Ihr Anliegen aber gern als Nachricht auf – worum geht es?' };
+          if (!tg.numbers.length && !tg.clients.length) return { line: phrases(s.voice).nobody };
           save(ses, { transfer_status: 'ringing', status: 'transferring' });
           record(ses, 'transfer', true, `Weiterverbinden${a.reason ? `: ${a.reason}` : ''}`);
-          const line = speakable(out.say) || 'Ich verbinde Sie, einen Moment bitte.';
+          const line = speakable(out.say) || phrases(s.voice).connecting;
           say(ses, 'agent', line);
           const cfg = telephonyConfig(app, loc.id);
           const dial = { voice: s.voice, numbers: tg.numbers, clients: tg.clients, action: `${hook('voice-ai-transfer', loc.id)}?t=${ses.turns}`, timeout: cfg.s.ring_timeout };
@@ -472,7 +485,7 @@ export const voiceAiModule: Module = {
             save(ses, { errors });
             record(ses, 'invalid', false, `Ungültige KI-Antwort: ${parsed.error}`);
             if (errors >= 2) return fallback(loc, s, ses, `KI-Antwort zweimal unbrauchbar (${parsed.error})`);
-            const line = 'Entschuldigung, das habe ich nicht ganz verstanden. Können Sie es bitte noch einmal anders sagen?';
+            const line = phrases(s.voice).again;
             say(ses, 'agent', line);
             return listen(locId, s, ses, line);
           }
@@ -485,11 +498,11 @@ export const voiceAiModule: Module = {
             toolResult = step.followUp;
             continue;
           }
-          const line = speakable(step.line ?? (parsed.value.say || 'Wie kann ich Ihnen sonst helfen?'));
+          const line = speakable(step.line ?? (parsed.value.say || phrases(s.voice).else));
           say(ses, 'agent', line);
           return listen(locId, s, ses, line);
         }
-        const line = 'Das hat leider nicht geklappt. Soll ich es anders versuchen, oder nehme ich Ihr Anliegen als Nachricht für das Team auf?';
+        const line = phrases(s.voice).retry;
         say(ses, 'agent', line);
         return listen(locId, s, ses, line);
       } catch (e) {
@@ -521,7 +534,7 @@ export const voiceAiModule: Module = {
         pending.delete(ses.id);
         return fallback(loc, s, sessionById(ses.id)!, 'Die KI hat zu lange gebraucht').twiml;
       }
-      return fillerTwiml(n === 1 ? 'Einen Moment bitte.' : 'Ich bin gleich so weit.', s.voice, waitUrl(loc.id, job.turn, n));
+      return fillerTwiml(n === 1 ? phrases(s.voice).wait1 : phrases(s.voice).wait2, s.voice, waitUrl(loc.id, job.turn, n));
     };
 
     /**
@@ -534,12 +547,12 @@ export const voiceAiModule: Module = {
         const silences = (ses.silences ?? 0) + 1;
         save(ses, { silences });
         if (silences >= 2) {
-          const line = 'Ich höre Sie leider nicht. Rufen Sie gern noch einmal an. Auf Wiederhören!';
+          const line = phrases(s.voice).cant_hear;
           say(ses, 'agent', line);
           endCall(ses, 'silence');
           return { reply: hangUp(s, line) };
         }
-        const line = 'Sind Sie noch da? Wie kann ich Ihnen helfen?';
+        const line = phrases(s.voice).still_there;
         say(ses, 'agent', line);
         return { reply: listen(loc.id, s, ses, line) };
       }
@@ -648,7 +661,7 @@ export const voiceAiModule: Module = {
       save(ses, { transfer_status: 'failed', status: 'active' });
       record(ses, 'transfer_failed', false, `Weiterverbinden ohne Erfolg (${st || 'keine Antwort'})`);
       say(ses, 'system', 'Weiterverbinden hat nicht geklappt – niemand hat abgenommen.');
-      const line = 'Leider ist gerade niemand erreichbar. Ich nehme Ihr Anliegen aber gern als Nachricht für das Team auf. Worum geht es?';
+      const line = phrases(s.voice).no_answer;
       say(ses, 'agent', line);
       return gather(loc.id, s, ses, line);
     });

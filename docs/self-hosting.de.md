@@ -302,7 +302,8 @@ So läuft es:
 
 - **Wann nimmt der Agent ab?** *Nie*, *wenn niemand abnimmt* (statt Voicemail – nach der Klingeldauer oder außerhalb der Geschäftszeiten), *außerhalb der Geschäftszeiten* (Zeiten der Telefonie) oder *immer*.
 - **Begrüßung** (Platzhalter `{{location.name}}`, `{{contact.first_name}}`), **Persona** und **Anweisungen** (was er tun und lassen soll), **Verabschiedung**.
-- **Stimme:** deutsche neuronale Stimmen von Amazon Polly (Vicki, Daniel) und Google (Neural2, WaveNet) über Twilios `<Say>`, Sprache `de-DE`.
+- **Stimme und Sprache:** neuronale Stimmen von Amazon Polly und Google über Twilios `<Say>` auf Englisch (USA, Standard: Joanna, Matthew), Spanisch (USA: Lupe, Pedro) oder Deutsch (Vicki, Daniel, Neural2, WaveNet). Die Stimme bestimmt die Sprache des Anrufs: was gesagt wird, worauf die Spracherkennung hört (`<Gather language>`) und in welcher Sprache der Agent antworten soll. Eine unveränderte Standard-Begrüßung und -Verabschiedung wechselt mit.
+- **Was er immer aufnimmt:** Name, Fahrzeug (Baujahr, Marke, Modell) und Problem des Anrufers, gespeichert am Gespräch (`vehicle`, `problem`) für die Seite Results ([RODI-RESULTS.md](RODI-RESULTS.md)).
 - **Werkzeuge:** Termine buchen (gewählte Kalender, sonst alle aktiven, höchstens drei; danach SMS mit Termin und Absage-Link an die Anrufernummer), Buchungslink per SMS, Nachricht → Rückruf-Aufgabe, Weiterverbinden (eigene Nummer oder die Weiterleitung der Telefonie plus erreichbare Browser-Telefone), Opportunity bei Kaufinteresse (Pipeline/Stufe). Freie Zeiten und Buchen sind dieselbe Logik, die auch der Chat-Bot des KI-Assistenten und die KI-Agenten mit der Stufe „Termin buchen“ nutzen ([KI bucht Termine](booking.md#ai-books-appointments)).
 - **Grenzen:** Höchstdauer (Standard 8 Minuten) und Höchstzahl Gesprächsrunden je Anruf (Standard 16); höchstens 30 KI-Anrufe pro Stunde und Sub-Account.
 - **Benachrichtigung:** E-Mail mit Zusammenfassung an die Firmen-E-Mail und/oder Push.
