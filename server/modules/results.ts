@@ -1,8 +1,9 @@
-import type { Module } from '../core/app.js';
+import type { LocationRow, Module } from '../core/app.js';
+import { visibleLocations } from '../core/permissions.js';
 import { bad, notFound } from '../core/http.js';
 import { sealSettings } from '../core/secrets.js';
 import { contactScopeClause, resolve } from '../services/record-access.js';
-import { computeResults, type CallRow, type Outreach, type ResultsSettings } from '../services/results.js';
+import { computeResults, lastWeek, mondaySummary, type CallRow, type Outreach, type ResultsSettings } from '../services/results.js';
 
 const DAY = 86_400_000;
 
@@ -15,13 +16,9 @@ export const resultsModule: Module = {
   register(app) {
     const { db, router } = app;
 
-    router.get('/api/results', 'location', (ctx) => {
-      const loc = app.location(ctx.locationId)!;
-      const s: ResultsSettings = loc.settings.results ?? {};
-      // ponytail: fetch from the earlier of go-live and 30 days back (+1 day of time-zone slack); compute cuts the exact window.
-      // A login limited to its own records sees only its own callers (record access, services/record-access.ts).
-      const scope = contactScopeClause(resolve(app, ctx), 's.contact_id');
-      const since = Math.min(Date.now() - 31 * DAY, s.go_live ? Date.parse(s.go_live) - DAY : Infinity);
+    /** Inbound calls and the shop's outreach since `since`, limited to what `scope` may see. */
+    const load = (locId: string, since: number, scope?: { sql: string; params: unknown[] }) => {
+      const at = new Date(since).toISOString();
       const rows = db.all<CallRow>(
         `SELECT c.id, c.from_number, c.status, c.answered, c.started_at, s.id AS session_id, s.contact_id,
                 k.first_name, k.last_name, k.phone, s.vehicle, s.problem
@@ -29,9 +26,9 @@ export const resultsModule: Module = {
          LEFT JOIN voice_ai_sessions s ON s.call_id = c.id
          LEFT JOIN contacts k ON k.id = s.contact_id
          WHERE c.location_id = ? AND c.direction = 'in' AND c.started_at >= ?${scope ? ` AND ${scope.sql}` : ''}`,
-        ctx.locationId,
-        new Date(since).toISOString(),
-        ...(scope?.params ?? []),
+        locId,
+        at,
+        ...((scope?.params ?? []) as any[]),
       );
       // Reaching out after a job: any outbound call, or a text a person sent (user_id set; automatic texts never count).
       const outreach = db.all<Outreach>(
@@ -39,12 +36,53 @@ export const resultsModule: Module = {
          UNION ALL
          SELECT contact_id, '' AS phone, created_at AS at FROM messages
          WHERE location_id = ? AND direction = 'out' AND user_id IS NOT NULL AND channel <> 'call' AND created_at >= ?`,
-        ctx.locationId,
-        new Date(since).toISOString(),
-        ctx.locationId,
-        new Date(since).toISOString(),
+        locId,
+        at,
+        locId,
+        at,
       );
-      return computeResults(rows, s, loc.timezone, new Date(), outreach);
+      return { rows, outreach };
+    };
+    /** The guarantee window's results for one client (and, on request, last week's). */
+    const resultsOf = (loc: LocationRow, scope?: { sql: string; params: unknown[] }) => {
+      const s: ResultsSettings = loc.settings.results ?? {};
+      const now = new Date();
+      // ponytail: fetch from the earlier of go-live and 31 days back (+1 day of time-zone slack); compute cuts the exact window.
+      const { rows, outreach } = load(loc.id, Math.min(now.getTime() - 31 * DAY, s.go_live ? Date.parse(s.go_live) - DAY : Infinity), scope);
+      return {
+        s,
+        guarantee: computeResults(rows, s, loc.timezone, now, outreach),
+        week: () => computeResults(rows, s, loc.timezone, now, outreach, lastWeek(loc.timezone, now)),
+      };
+    };
+
+    router.get('/api/results', 'location', (ctx) => {
+      // A login limited to its own records sees only its own callers (record access, services/record-access.ts).
+      return resultsOf(app.location(ctx.locationId)!, contactScopeClause(resolve(app, ctx), 's.contact_id')).guarantee;
+    });
+
+    // The agency's board: every client's promise at a glance, the ones at risk first (most jobs still needed per day left).
+    // ponytail: two queries per client; fine for tens of clients, cache with db.memo when it reaches hundreds.
+    router.get('/api/agency/results', 'admin', (ctx) => {
+      const ids = visibleLocations(app, ctx.user, db.all<{ id: string }>('SELECT id FROM locations ORDER BY name')).map((l) => l.id);
+      return ids
+        .map((id) => {
+          const loc = app.location(id)!;
+          const { guarantee: r } = resultsOf(loc);
+          const behind = r.target !== null && !r.met && r.days_left !== null ? (r.target - r.funnel.captured) / Math.max(1, r.days_left) : -1;
+          return {
+            id, name: loc.name, target: r.target, go_live: r.go_live, days_left: r.days_left, met: r.met, ...r.funnel,
+            overdue: r.jobs.filter((j) => j.callback === 'overdue').length, behind,
+          };
+        })
+        .sort((a, b) => b.behind - a.behind || a.name.localeCompare(b.name));
+    });
+
+    router.get('/api/agency/locations/:id/results/summary', 'admin', (ctx) => {
+      const loc = app.location(ctx.params.id);
+      if (!loc) throw notFound();
+      const r = resultsOf(loc);
+      return { text: mondaySummary(loc.name, r.week(), r.guarantee, loc.timezone) };
     });
 
     router.patch('/api/agency/locations/:id/results', 'admin', (ctx) => {

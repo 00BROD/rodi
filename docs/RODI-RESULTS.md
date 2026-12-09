@@ -1,6 +1,6 @@
 # Results: the guarantee view
 
-Status: spec approved 2026-12-09. Slices 1 and 2 built: ring, funnel, captured-jobs list; the receptionist speaks English
+Status: spec approved 2026-12-09. Slices 1–3 built: agency board + Monday draft (Agency → Clients); ring, funnel, captured-jobs list; the receptionist speaks English
 (default), Spanish or German by voice and saves vehicle and problem; callback check.
 
 **Problem.** The shop pays each month for one promise: missed calls become captured jobs. Today the fork logs calls but
@@ -30,7 +30,8 @@ guarantee is a sentence; with it, the renewal sells itself every Monday.
 server/modules/results.ts      // registered in server/modules/index.ts
   GET   /api/results                              -> { window, target, go_live, days_left, met, funnel, jobs[], dollars_cents }
   PATCH /api/agency/locations/:id/results (admin) -> { target, go_live, avg_ticket_cents }   (owner gets 403)
-  (slice 3) GET /api/results/summary              -> { text }   draft only, never sends
+  GET   /api/agency/results (admin)               -> every client's ring, at-risk first (most jobs needed per day left)
+  GET   /api/agency/locations/:id/results/summary (admin) -> { text }   Monday draft, never sends
 server/services/results.ts     // pure: computeResults(rows, settings, tz, now)
 web/src/pages/Results.tsx      // nav "Results"; client login area "results"
 ```
@@ -39,7 +40,7 @@ table. The generic `PATCH /api/location` drops `results`, like branding, so only
 
 **Tests** (`tests/results.test.ts`): trial call before go-live not counted · hand-added contact not counted · repeat
 caller counted once · missing vehicle or problem = not captured · callback next day = "late" · ring math (7/10, days
-left, met) · summary never sends · owner cannot change the target.
+left, met) · Monday text exact (no prices, no links) · owner cannot change the target, see the board or the draft.
 
 ## Slices
 1. **Thin end-to-end:** ring + funnel from missed calls and receptionist sessions, page live for one test client.

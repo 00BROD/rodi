@@ -6,6 +6,7 @@ import { LearnLink } from '../tour/learn';
 import { AcademyWelcome } from '../tour/welcome';
 // The default tab is in this chunk; every other tab loads when opened (web/src/lazy.tsx).
 import { PageSuspense, lazyPages } from '../lazy';
+const { ResultsBoard } = lazyPages(() => import('./Results'), 'ResultsBoard');
 const { AllTasks, ApiAndMcp, AuditLog, MailAccounts } = lazyPages(() => import('./AgencyPlatform'), 'AllTasks', 'ApiAndMcp', 'AuditLog', 'MailAccounts');
 import { ProjectsOverview } from './Project';
 const { AllContacts, AllDeals } = lazyPages(() => import('./AgencyLists'), 'AllContacts', 'AllDeals');
@@ -668,6 +669,7 @@ export function Agency({ tab = 'projects' }: { tab?: string }) {
       {tab === 'docs' && <AgencyDocs />}
       {tab === 'clients' && (
         <>
+          <ResultsBoard />
           <Clients />
           <Slot name="agency.clients" />
         </>

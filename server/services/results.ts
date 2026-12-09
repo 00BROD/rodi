@@ -92,8 +92,8 @@ export function callbackDue(at: Date, tz: string): Date {
 const digits = (p: string) => p.replace(/\D/g, '').slice(-10);
 
 /** Rows must already be limited to inbound calls of this client; anything outside the window is ignored here too. */
-export function computeResults(rows: CallRow[], s: ResultsSettings, tz: string, now: Date, outreach: Outreach[] = []): Results {
-  const { from, to } = resultsWindow(s, tz, now);
+export function computeResults(rows: CallRow[], s: ResultsSettings, tz: string, now: Date, outreach: Outreach[] = [], window?: { from: Date; to: Date }): Results {
+  const { from, to } = window ?? resultsWindow(s, tz, now);
   // Only calls inside the window: trial-week calls before go-live never count. Hand-added contacts never appear here at all,
   // because everything is counted from calls.
   const inWindow = rows
@@ -146,4 +146,33 @@ export function computeResults(rows: CallRow[], s: ResultsSettings, tz: string, 
     jobs: jobs.reverse(),
     dollars_cents: s.avg_ticket_cents && s.avg_ticket_cents > 0 ? jobs.length * Math.round(s.avg_ticket_cents) : null,
   };
+}
+
+/** The last seven full days before `now` (local midnights), for the Monday summary. */
+export function lastWeek(tz: string, now: Date): { from: Date; to: Date } {
+  const today = ymdInTz(now, tz);
+  return { from: zonedToUtc(addDaysYmd(today, -7), '00:00', tz), to: zonedToUtc(today, '00:00', tz) };
+}
+
+/**
+ * The Monday text to the owner: last week's numbers and where the promise stands. A draft only – a person sends it, in
+ * business hours. Plain text for SMS: no links, no prices.
+ */
+export function mondaySummary(shop: string, week: Results, guarantee: Results, tz: string): string {
+  const day = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'short', day: 'numeric' }).format(new Date(iso));
+  const f = week.funnel;
+  const lines = [
+    `${shop}: your week (${day(week.window.from)} to ${day(new Date(Date.parse(week.window.to) - 1).toISOString())})`,
+    `Missed calls: ${f.missed}. Answered for you: ${f.caught}.`,
+    `Captured jobs: ${f.captured}. Called back same day: ${f.called_back} of ${f.captured}.`,
+  ];
+  if (guarantee.target !== null)
+    lines.push(
+      guarantee.met
+        ? `Your 30 days: ${guarantee.funnel.captured} of ${guarantee.target} jobs. Promise met.`
+        : `Your 30 days: ${guarantee.funnel.captured} of ${guarantee.target} jobs, ${guarantee.days_left} ${guarantee.days_left === 1 ? 'day' : 'days'} left.`,
+    );
+  const open = guarantee.jobs.filter((j) => j.callback === 'overdue');
+  if (open.length) lines.push(`Still waiting for a call back: ${open.slice(0, 5).map((j) => `${j.name} (${j.vehicle})`).join(', ')}${open.length > 5 ? ` and ${open.length - 5} more` : ''}.`);
+  return lines.join('\n');
 }

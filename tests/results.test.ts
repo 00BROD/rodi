@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { callbackDue, computeResults, type CallRow } from '../server/services/results.js';
+import { callbackDue, computeResults, lastWeek, mondaySummary, type CallRow } from '../server/services/results.js';
 import { ymdInTz } from '../server/core/time.js';
 import { startTestApp } from './helpers.js';
 
@@ -119,6 +119,33 @@ describe("results: callbacks (the shop's half of the deal)", () => {
     const at = (now: string) => Object.fromEntries(computeResults(rows, terms, TZ, new Date(now), outreach).jobs.map((j) => [j.phone.slice(-1), j.callback]));
     expect(at('2026-12-10T20:00:00Z')).toEqual({ '1': 'on_time', '2': 'late', '3': 'overdue', '4': 'waiting' });
     expect(computeResults(rows, terms, TZ, new Date('2026-12-10T20:00:00Z'), outreach).funnel.called_back).toBe(1);
+  });
+});
+
+describe('results: Monday summary', () => {
+  it('last week in numbers, where the promise stands and who still waits for a call back; no prices, no links', () => {
+    const now = new Date('2026-12-14T17:00:00Z'); // Monday 9 am Pacific
+    const terms = { target: 10, go_live: '2026-12-01', avg_ticket_cents: 50000 };
+    const rows = [
+      call('2026-12-05T18:00:00Z', { contact_id: 'old', phone: '+1', from_number: '+1' }), // before last week: ring only
+      call('2026-12-08T18:00:00Z', { contact_id: 'a', phone: '+2', from_number: '+2', first_name: 'Ana', last_name: 'Ruiz' }),
+      call('2026-12-09T18:00:00Z', { contact_id: 'b', phone: '+3', from_number: '+3', first_name: 'Bo', last_name: 'Lee', vehicle: '2019 Ford F-150' }),
+      call('2026-12-10T18:00:00Z', { session_id: null, contact_id: null, status: 'missed', answered: 0, from_number: '+4' }),
+    ];
+    const outreach = [{ contact_id: 'a', phone: '', at: '2026-12-08T20:00:00Z' }];
+    const week = computeResults(rows, terms, TZ, now, outreach, lastWeek(TZ, now));
+    const all = computeResults(rows, terms, TZ, now, outreach);
+    const text = mondaySummary('Quick Brake', week, all, TZ);
+    expect(text).toBe(
+      [
+        'Quick Brake: your week (Dec 7 to Dec 13)',
+        'Missed calls: 3. Answered for you: 2.',
+        'Captured jobs: 2. Called back same day: 1 of 2.',
+        'Your 30 days: 3 of 10 jobs, 17 days left.',
+        'Still waiting for a call back: Bo Lee (2019 Ford F-150), Ana Ruiz (2014 Honda Civic).',
+      ].join('\n'),
+    );
+    expect(text).not.toMatch(/\$|http/);
   });
 });
 
@@ -255,6 +282,12 @@ describe('results: API', () => {
     };
     const owner = await login('owner@shop.test', 'passwort-1');
     expect((await owner('GET', '/api/results')).status).toBe(200);
+    // the agency board and the Monday draft are the agency's, not the shop's
+    expect((await owner('GET', '/api/agency/results')).status).toBe(403);
+    expect((await owner('GET', `/api/agency/locations/${loc}/results/summary`)).status).toBe(403);
+    const board = (await t.api.get('/api/agency/results')).data;
+    expect(board.find((b: any) => b.id === loc)).toMatchObject({ target: 10, go_live: '2026-12-10' });
+    expect((await t.api.get(`/api/agency/locations/${loc}/results/summary`)).data.text).toMatch(/: your week \(/);
     expect(
       (
         await owner('PATCH', `/api/agency/locations/${loc}/results`, {
