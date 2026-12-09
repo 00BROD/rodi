@@ -47,7 +47,13 @@ export const formLibraryModule: Module = {
         if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad('Produkt nicht gefunden');
       }
       const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      const settings: Record<string, any> = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      if (t.id.startsWith('rodi-')) {
+        const business = String(app.location(ctx.locationId)?.name || 'This business').slice(0, 160);
+        settings.us_privacy = { ...settings.us_privacy, business_name: business };
+        settings.welcome = { ...settings.welcome, text: `${business}: ${settings.welcome?.text || ''}` };
+        for (const field of draft) if (field.type === 'consent') field.label = field.label.replace('the business named on this form', business);
+      }
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);

@@ -276,6 +276,12 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
   const label = f.label || f.name;
   const one = (x: unknown) => String(Array.isArray(x) ? x[0] : x).trim();
   switch (f.type) {
+    case 'consent': {
+      const yes = v === true || v === 1 || (typeof v === 'string' && /^(ja|yes|true|on|1|x)$/i.test(v.trim()));
+      // Only a required box (terms, a request's disclosure) blocks the submit; an unticked optional one (newsletter) is a plain no.
+      if (!yes && f.required) throw bad(`„${label}“: consent must be explicitly accepted`);
+      return yes ? 'yes' : 'no';
+    }
     case 'email': {
       const s = one(v).slice(0, 320);
       if (!EMAIL.test(s)) throw bad(`„${label}“: bitte eine gültige E-Mail-Adresse angeben`);

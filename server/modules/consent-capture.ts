@@ -19,6 +19,8 @@ const truthy = (v: unknown): boolean => v === true || v === 1 || (typeof v === '
 export interface FormConsent {
   /** The form collects an opt-in for advertising / newsletter. */
   marketing: boolean;
+  /** Request-specific contact permission only; never unlocks marketing sends. */
+  service_request?: boolean;
   /** `name` of the consent field that stands for it; empty = the first consent field of the form. Without a ticked consent field nothing is recorded: the submit button alone is no opt-in. */
   field: string;
   purposes: string[];
@@ -32,6 +34,7 @@ export function cleanFormConsent(raw: unknown): FormConsent {
   const purposes = (Array.isArray(r.purposes) ? r.purposes.map(String) : []).filter((p: string) => (CHANNEL_PURPOSES.email as string[]).includes(p) && p !== 'transactional');
   return {
     marketing: r.marketing === true,
+    ...(r.service_request === true ? { service_request: true } : {}),
     field: String(r.field ?? '').slice(0, 60),
     purposes: purposes.length ? purposes : ['newsletter'],
     channels: (Array.isArray(r.channels) ? r.channels : []).filter((c: unknown) => c === 'sms' || c === 'whatsapp'),
@@ -87,7 +90,7 @@ export const consentCaptureModule: Module = {
     const captureForm = (ctx: Ctx, form: { id: string; name: string; location_id: string; fields: any[]; settings?: any }, res: { contactId?: string | null }) =>
       guard(() => {
         const s = cleanFormConsent(form.settings?.consent);
-        if (!s.marketing || !res.contactId) return;
+        if ((!s.marketing && !s.service_request) || !res.contactId) return;
         const consentFields = (form.fields ?? []).filter((f: any) => f?.type === 'consent');
         const field = (s.field && consentFields.find((f: any) => f.name === s.field)) || consentFields[0];
         const raw = ctx.body ?? {};
@@ -101,6 +104,12 @@ export const consentCaptureModule: Module = {
         const contact = getContact(app, form.location_id, res.contactId);
         if (!contact) return;
         const base = { locationId: form.location_id, contactId: contact.id, source, text: { key: `form:${form.id}:${field.id ?? field.name}`, text }, proofUrl, meta: metaOf(ctx), actor: 'contact' };
+        if (s.service_request) {
+          // Record the request's disclosure without granting newsletter/marketing permission or sending DOI mail.
+          if (contact.email) grantConsent(app, { ...base, channel: 'email', purposes: ['transactional'], doi: false });
+          if (contact.phone) grantConsent(app, { ...base, channel: 'sms', purposes: ['transactional'], doi: false });
+          return;
+        }
         if (contact.email) send(grantConsent(app, { ...base, channel: 'email', purposes: s.purposes, doi: wantsDoi(form.location_id, funnel ? 'funnel' : 'form', s.doi) }));
         for (const ch of s.channels) if (contact.phone) grantConsent(app, { ...base, channel: ch, purposes: ['marketing'], text: { key: `form:${form.id}:${field.id ?? field.name}:${ch}`, text } });
       });

@@ -5,6 +5,7 @@
 var id='pf_'+CFG.id,form=document.getElementById(id),root=document.getElementById('pfr_'+CFG.id),H={},t0=Date.now(),
   steps=[].slice.call(form.querySelectorAll('.pghl-step')),btn=form.querySelector('.pf-next'),err=form.querySelector('[data-err]');
 $.root=root;$.form=form;$.steps=steps;$.btn=btn;$.err=err;$.done=document.getElementById(id+'_done');
+$.text=function(de,en){return CFG.lang==='en'?en:de};
 // state: the screen shown, the answer sent, a first move made (a submit in flight = the button is disabled)
 $.cur=0;$.sub=false;$.started=false;
 // small event bus: parts listen with $.on, the base part announces with emit (a listener answering false vetoes the rest)
@@ -28,14 +29,14 @@ function check(q,r){
   var t=q.getAttribute('data-type');
   if(q.hidden||t==='heading')return'';
   var v=r[q.getAttribute('data-name')];
-  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Bitte ausfüllen.':'';
-  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Bitte eine gültige E-Mail-Adresse angeben.';
+  if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?$.text('Bitte ausfüllen.','Please complete this field.'):'';
+  if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return $.text('Bitte eine gültige E-Mail-Adresse angeben.','Please enter a valid email address.');
   if(t==='number'){
     var n=Number(String(v).replace(',','.'));
-    if(!isFinite(n))return'Bitte eine Zahl angeben.';
+    if(!isFinite(n))return $.text('Bitte eine Zahl angeben.','Please enter a number.');
     var lo=q.getAttribute('data-min'),hi=q.getAttribute('data-max');
-    if(lo!==null&&n<Number(lo))return'Mindestens '+lo+'.';
-    if(hi!==null&&n>Number(hi))return'Höchstens '+hi+'.'}
+    if(lo!==null&&n<Number(lo))return $.text('Mindestens ','At least ')+lo+'.';
+    if(hi!==null&&n>Number(hi))return $.text('Höchstens ','At most ')+hi+'.'}
   return''}
 function clearErr(q){q.removeAttribute('data-bad');var e=q.querySelector('.pf-err');if(e)e.textContent=''}
 $.clearErr=clearErr;
@@ -83,7 +84,8 @@ async function submit(){
     if(window.top===window)data._referrer=document.referrer||'';
     data._dur=Date.now()-t0;
     emit('data',data);
-    var r=await fetch('/api/public/forms/'+CFG.id+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
+    var headers={'content-type':'application/json'};if(CFG.lang==='en')headers['x-pghl-lang']='en';
+    var r=await fetch('/api/public/forms/'+CFG.id+'/submit',{method:'POST',headers:headers,body:JSON.stringify(data)});
     var j=await r.json();
     if(!r.ok)throw new Error(j.error||'Fehler');
     $.sub=true;emit('sent',Date.now()-t0);

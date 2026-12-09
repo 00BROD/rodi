@@ -16,6 +16,7 @@ import { captchaKeys, verifyTurnstile } from '../services/form-captcha.js';
 import { cleanAnswer, cleanFields, cleanFormSettings, type FormField } from '../services/form-fields.js';
 import { computeValues, formatValue, interpolate, isVisible, pickEnding, reachedFields, varName, type Ending } from '../services/form-logic.js';
 import { renderForm, pageStyle, type FormRuntime } from '../services/form-render.js';
+import { renderUsPrivacyDraft } from '../services/rodi-privacy.js';
 import { FONTS, cleanTheme, contrastWarnings, themeOf, themeVars } from '../services/form-themes.js';
 
 export type { FormField };
@@ -401,6 +402,11 @@ export const formsModule: Module = {
       };
     });
 
+    router.get('/f/:id/privacy', 'public', (ctx) => {
+      const f = getForm(app, ctx.params.id);
+      if (!f?.settings?.us_privacy) throw notFound();
+      return html(publicPage({ title: 'Privacy notice — DRAFT', lang: 'en', body: renderUsPrivacyDraft(f.settings.us_privacy), head: '<meta name="robots" content="noindex,nofollow">' }));
+    });
     router.get('/f/:id', 'public', (ctx) => {
       const f = getForm(app, ctx.params.id);
       if (!f) return html(messagePage('Nicht gefunden', 'Dieses Formular gibt es nicht.'), 404);
@@ -413,8 +419,8 @@ export const formsModule: Module = {
       const body = tf
         ? `${form}${embed ? RESIZE_SCRIPT : ''}`
         : `<div class="wrap"><div class="card" style="${escapeHtml(vars)};background:var(--pf-card);color:var(--pf-text);border-radius:var(--pf-radius);border-color:var(--pf-line)">${s.title ? `<h1>${escapeHtml(s.title)}</h1>` : ''}${s.description ? `<p style="color:var(--pf-muted)">${escapeHtml(s.description)}</p>` : ''}${form}</div></div>${embed ? RESIZE_SCRIPT : ''}`;
-      const head = `${pageStyle(s)}<style>body{font-family:${FONTS[theme.font]?.stack ?? FONTS.system.stack};color:${theme.text}}</style>`;
-      return html(publicPage({ title: s.title || f.name, body, head, color: theme.color, embed }));
+      const head = `${s.noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}${pageStyle(s)}<style>body{font-family:${FONTS[theme.font]?.stack ?? FONTS.system.stack};color:${theme.text}}</style>`;
+      return html(publicPage({ title: s.title || f.name, body, head, color: theme.color, embed, lang: s.language === 'en' ? 'en' : 'de' }));
     });
     router.post('/api/public/forms/:id/submit', 'public', async (ctx) => {
       if (rateLimited(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen');

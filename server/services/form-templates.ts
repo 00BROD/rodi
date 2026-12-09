@@ -1,4 +1,5 @@
 import type { FieldType, FormField, FormSettings } from './form-fields.js';
+import { RODI_FUNNEL_TEMPLATES } from './rodi-funnel-templates.js';
 
 /**
  * Ready-made forms in German (Vorlagen-Galerie): lead qualification with a score, NPS survey, application, event registration, quiz,
@@ -537,7 +538,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
   },
 ];
 
-export const TEMPLATES: Template[] = defs.map(({ drafts, ...rest }) => ({ ...rest, fields: build(drafts) }));
+export const TEMPLATES: Template[] = [...RODI_FUNNEL_TEMPLATES, ...defs.map(({ drafts, ...rest }) => ({ ...rest, fields: build(drafts) }))];
 
 export const templateById = (id: string) => TEMPLATES.find((x) => x.id === id);
 export const TEMPLATE_CATEGORIES = [...new Set(TEMPLATES.map((x) => x.category))];

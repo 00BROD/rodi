@@ -12,6 +12,7 @@ import { luminance, themeOf, themeVars } from './form-themes.js';
  */
 
 export interface FormRuntime {
+  language?: 'en' | 'de';
   /** Turnstile site key, when the form is protected by a captcha and the sub-account has keys. */
   captcha?: { site_key: string } | null;
   /** A workflow listens for abandoned entries of this form: the page reports e-mail and phone as they are typed. */
@@ -118,7 +119,8 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const s = form.settings ?? {};
   const mode: FormMode = s.mode === 'typeform' ? 'typeform' : 'classic';
   const tf = mode === 'typeform';
-  const rt: FormRuntime = form.runtime ?? {};
+  const en = s.language === 'en';
+  const rt: FormRuntime = { ...(form.runtime ?? {}), language: en ? 'en' : 'de' };
   const theme = themeOf(s);
   const fields: FormField[] = form.fields;
   const screens = buildScreens(fields, mode);
@@ -133,6 +135,7 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   // only what the parts read: defaults are left out
   const cfg = {
     id: form.id,
+    ...(en ? { lang: 'en' } : {}),
     ...(tf ? { tf: true, ...(s.auto_advance !== false ? { auto: true } : {}), ...(opts.standalone ? { standalone: true } : {}) } : {}),
     ...(s.redirect_url ? { redirect: s.redirect_url } : {}),
     ...(multi && submitText !== 'Absenden' ? { submit: submitText } : {}),
@@ -140,22 +143,23 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   };
   const spec = plan.rules ? leanSpec(clientSpec(fields, s, mode), plan.formulas) : null;
   // a form with one screen needs no "back" and says what the button does from the start
-  const next = multi ? (tf ? 'OK' : 'Weiter') : submitText;
+  const next = multi ? (tf ? 'OK' : en ? 'Next' : 'Weiter') : submitText;
   return `
 <div id="${rid}" class="pf pf-${tf ? 'tf' : 'classic'}${opts.standalone ? ' pf-standalone' : ''}" style="${escapeHtml(themeVars(theme))};--pf-danger:${danger}">
 <style>${formStyle(plan)}</style>
 <div class="pf-inner">
-${showProgress ? '<div class="pf-progress" role="progressbar" aria-label="Fortschritt"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>' : ''}
+${showProgress ? `<div class="pf-progress" role="progressbar" aria-label="${en ? 'Progress' : 'Fortschritt'}"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>` : ''}
 ${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || 'Los geht’s')}</button></section>` : ''}
 <form id="${fid}" class="pghl-form" novalidate>
   <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf)).join('\n')}</section>`).join('\n')}</div>
   <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
   ${rt.captcha?.site_key ? '<div class="pf-captcha" hidden></div>' : ''}
-  <div class="pf-nav">${multi ? '<button type="button" class="pf-back" hidden>Zurück</button>' : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? '<span class="pf-hintkey">Drücke <kbd>Enter ↵</kbd></span>' : ''}</div>
+  <div class="pf-nav">${multi ? `<button type="button" class="pf-back" hidden>${en ? 'Back' : 'Zurück'}</button>` : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? `<span class="pf-hintkey">${en ? 'Press' : 'Drücke'} <kbd>Enter ↵</kbd></span>` : ''}</div>
+  ${s.us_privacy ? `<p class="pf-muted"><a href="/f/${encodeURIComponent(form.id)}/privacy" target="_blank" rel="noopener">Privacy notice (draft)</a> — configure and review before client launch.</p>` : ''}
   <div class="error" data-err role="alert"></div>
 </form>
 <div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || 'Danke! Wir melden uns in Kürze.')}</div>
-<noscript><p class="error">Bitte JavaScript einschalten, um das Formular abzusenden.</p></noscript>
+<noscript><p class="error">${en ? 'Please enable JavaScript to submit this form.' : 'Bitte JavaScript einschalten, um das Formular abzusenden.'}</p></noscript>
 </div>
 </div>
 ${rt.captcha?.site_key ? `<script src="${TURNSTILE_SRC}" async defer data-category="necessary"></script>` : ''}
