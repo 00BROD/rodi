@@ -350,8 +350,8 @@ export const coreModule: Module = {
         patch.timezone = ctx.body.timezone;
       }
       if (ctx.body.settings) {
-        // The client's branding (incl. its login domain) is set by the agency only.
-        const { branding: _b, ...rest } = ctx.body.settings;
+        // The client's branding (incl. its login domain) and guarantee terms (target, go-live) are set by the agency only.
+        const { branding: _b, results: _r, ...rest } = ctx.body.settings;
         patch.settings = sealSettings(app, mergeSettings(cur.settings, rest)).value;
       }
       db.update('locations', ctx.locationId, patch);

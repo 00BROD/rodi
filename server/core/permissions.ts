@@ -1,6 +1,7 @@
 /** Areas a member (e.g. a client's login) can be given. Admins always have all of them. */
 export const PERMISSIONS = {
   dashboard: 'Dashboard',
+  results: 'Ergebnisse (Garantie)',
   conversations: 'Konversationen',
   calendars: 'Kalender',
   contacts: 'Kontakte',
@@ -64,6 +65,7 @@ export const grants = (perms: readonly string[], area: string) => perms.includes
 // the area of the data behind each operation (services/werkstatt/manifest.ts → SCOPES[…].area, checked in the bridge).
 const ROUTES: [prefix: string, perm: Permission, readableByAll?: boolean][] = [
   ['/api/dashboard', 'dashboard'],
+  ['/api/results', 'results'],
   ['/api/search', 'contacts'],
   ['/api/conversations', 'conversations'],
   ['/api/blocked-contacts', 'conversations'],

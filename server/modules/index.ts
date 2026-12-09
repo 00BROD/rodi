@@ -96,6 +96,7 @@ import { knowledgeSnapshotModule } from './knowledge-snapshot.js';
 import { notesPlusModule } from './notes-plus.js';
 import { crmGapModules } from './crm-gaps.js';
 import { reputationModule } from './reputation.js';
+import { resultsModule } from './results.js';
 import { workflowsModule } from './workflows.js';
 import { stripeModule } from './stripe.js';
 import { pushModule } from './push.js';
@@ -379,6 +380,7 @@ export const MODULES: Module[] = [
   invoiceToolsModule,
   invoiceZugferdModule,
   reputationModule,
+  resultsModule,
   dashboardModule,
   ghlImportModule,
   agencyModule,

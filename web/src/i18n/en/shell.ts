@@ -7,6 +7,7 @@ export default {
   Boards: 'Boards',
   Arbeitsfläche: 'Workspace',
   Berichte: 'Reports',
+  Ergebnisse: 'Results',
   Projekt: 'Project',
   Konversationen: 'Conversations',
   Anrufe: 'Calls',
