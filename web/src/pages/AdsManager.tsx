@@ -133,10 +133,16 @@ function Campaigns() {
         <Spinner />
       ) : (
         <>
-          {data && !anyConnected && (
+          {data && !anyConnected && !data.campaigns.length && (
             <Empty action={<Link to="ads/connections" className="btn">Connect ad account</Link>} tour="ads-empty">
               Connect Meta Ads or Google Ads to create and run campaigns right here.
             </Empty>
+          )}
+          {/* Saved numbers but no live connection (disconnected later, or the sales demo): a big empty state above real rows reads as broken. */}
+          {data && !anyConnected && data.campaigns.length > 0 && (
+            <p className="muted small">
+              Showing saved numbers. <Link to="ads/connections">Connect an ad account</Link> to sync live from Meta and Google.
+            </p>
           )}
           {data && Object.entries(data.errors ?? {}).map(([p, e]) => (
             <p key={p} style={{ color: 'var(--red)' }}>

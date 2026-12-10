@@ -70,6 +70,7 @@ const FIRST = ['Maria', 'James', 'Luis', 'Ashley', 'David', 'Priya', 'Kevin', 'S
 const LAST = ['Lopez', 'Nguyen', 'Smith', 'Patel', 'Garcia', 'Kim', 'Brown', 'Chen', 'Reyes', 'Johnson'];
 const WORK = ['Brake pads and rotors', 'Check engine light diagnosis', 'AC recharge', 'Timing belt', 'Alternator', 'Suspension noise', 'Oil leak'];
 let phone = 0;
+let invoiceNo = 0;
 
 for (const c of CAMPAIGNS) {
   db.insert('ads_remote', { location_id: L, platform: c.platform, campaign_id: c.id, name: c.name, status: 'active', raw_status: 'ACTIVE', objective: c.platform === 'meta' ? 'OUTCOME_LEADS' : 'SEARCH', budget_cents: c.spend * 100, budget_type: 'daily', updated_at: now() });
@@ -95,7 +96,14 @@ for (const c of CAMPAIGNS) {
       const stage = won ? stages[4] : pick(stages.slice(0, 4));
       const value = Math.round(c.job[0] + rand() * (c.job[1] - c.job[0])); // whole dollars (opportunities.value is not cents)
       const closed = won ? new Date(Math.min(Date.now(), new Date(at).getTime() + (1 + rand() * 4) * 864e5)).toISOString() : null;
-      db.insert('opportunities', { id: id(), location_id: L, pipeline_id: pipeline.id, stage_id: stage.id, contact_id: cid, name: `${first} ${last}: ${pick(WORK)}`, value, currency: 'USD', status: won ? 'won' : 'open', source: c.name, created_at: at, updated_at: closed ?? at, stage_changed_at: closed ?? at, closed_at: closed });
+      const work = pick(WORK);
+      db.insert('opportunities', { id: id(), location_id: L, pipeline_id: pipeline.id, stage_id: stage.id, contact_id: cid, name: `${first} ${last}: ${work}`, value, currency: 'USD', status: won ? 'won' : 'open', source: c.name, created_at: at, updated_at: closed ?? at, stage_changed_at: closed ?? at, closed_at: closed });
+      // Attribution revenue and Ads ROAS count paid invoices only, so every won job is invoiced and paid on close.
+      if (closed) {
+        const cents = value * 100;
+        const items = [{ name: work, qty: 1, price_cents: cents, tax_rate: 0 }];
+        db.insert('invoices', { id: id(), location_id: L, kind: 'invoice', number: `INV-${1001 + invoiceNo++}`, contact_id: cid, title: work, items, currency: 'USD', subtotal_cents: cents, total_cents: cents, paid_cents: cents, status: 'paid', public_token: randomBytes(12).toString('base64url'), issued_at: closed, due_at: closed, sent_at: closed, paid_at: closed, finalised_at: closed, created_at: closed, updated_at: closed });
+      }
     }
   }
 }
@@ -103,6 +111,6 @@ for (const c of CAMPAIGNS) {
 const count = (t: string) => Number(db.get(`SELECT COUNT(*) n FROM ${t} WHERE location_id = ?`, L)?.n ?? 0);
 console.log(`Rodi demo in ${config.dataDir}`);
 console.log(`  Login: ${email} / ${password}`);
-console.log(`  ${loc.name}: ${count('contacts')} leads, ${count('opportunities')} deals, ${CAMPAIGNS.length} campaigns x 30 days`);
+console.log(`  ${loc.name}: ${count('contacts')} leads, ${count('opportunities')} deals, ${count('invoices')} paid invoices, ${CAMPAIGNS.length} campaigns x 30 days`);
 await instance.close();
 process.exit(0);
