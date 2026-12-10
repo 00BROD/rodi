@@ -110,6 +110,7 @@ import { telephonyIvrModule } from './telephony-ivr.js';
 import { telephonyQueuesModule } from './telephony-queues.js';
 import { telephonyDniModule } from './telephony-dni.js';
 import { dialerModule } from './dialer.js';
+import { dealIdleModule } from './deal-idle.js';
 import { callIntelModule } from './call-intel.js';
 import { callScorecardsModule } from './call-scorecards.js';
 import { telephonyCallsModule } from './telephony-calls.js';
@@ -423,6 +424,7 @@ export const MODULES: Module[] = [
   telephonyQueuesModule,
   telephonyDniModule,
   dialerModule,
+  dealIdleModule,
   callIntelModule,
   callScorecardsModule,
   telephonyCallsModule,

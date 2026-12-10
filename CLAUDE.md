@@ -32,6 +32,8 @@ committed here will be published.
 - Sales dialer (docs/RODI-SALES.md): English outcomes in `DEFAULT_DISPOSITIONS`; never rename `voicemail_drop` (the drop
   route sets it). Pipeline moves on an outcome are a workflow (trigger Dialer outcome → Move opportunity), never code.
   Dialer `reason` texts are returned in plain JSON, so `errors-en.ts` does not translate them: write them in English.
+- Deal idle (docs/RODI-DEAL-IDLE.md): trigger `opportunity.idle`, once per idle stretch keyed by last touch. A trigger's SQL
+  must name its type as a literal (`'$.type') = 'x'`), or `wfx-empty-config.test.ts` reports it as having no source.
 - New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
 
 ## Where things stand (2026-12-09)
@@ -44,7 +46,8 @@ committed here will be published.
 - 2026-12-09 eve: sales dialer slice 1 (English outcomes + screen) done; demo.test/theme.test fail 4 on clean HEAD too
   (3 = `today` area not registered in the area list after the Today commit): open bug.
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
-  Today as landing page, Ad Studio, deal-idle trigger.
+  Today as landing page, Ad Studio, War Room.
+- 2026-12-09 eve: deal-idle trigger done. docs.test.ts fails 1 on clean HEAD too (open).
 
 ## Formatting
 - The repo has no formatter config and upstream code is not uniformly formatted. Never run prettier on an upstream file

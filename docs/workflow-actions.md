@@ -803,6 +803,7 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Sequenz durchlaufen | `sequence.finished` |  |
 | Sequenz beendet | `sequence.stopped` |  |
 | Gesprächsnotiz angelegt | `meeting_note.added` |  |
+| Deal idle | `opportunity.idle` | Days without a touch, Pipeline, Stage |
 
 ### Zahlung
 
