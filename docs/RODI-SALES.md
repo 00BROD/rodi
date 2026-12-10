@@ -31,7 +31,8 @@ No rodi-platform code.
    server returns while dialing (calling window, verdicts, next-lead states). Thrown errors were already translated by
    `server/i18n/errors-en.ts`; settings validation and the workflow catalog text stay German for now.
 3. Demo brand defaults to "Rodi" (was the upstream name).
-4. Pipeline moves are a workflow, not code. Recipe (set up once per agency account):
+4. Pipeline moves are a workflow, not code. Proven end to end in `tests/rodi-sales.test.ts` (Not the owner leaves the deal,
+   Audit booked moves it and creates the task). Recipe (set up once per agency account):
    - Trigger "Dialer outcome", filter `event.disposition`:
      - `booked` → Move opportunity to Sales / Audit booked; Create task "Results call: {{contact.name}}", due 1 day.
      - `callback` → Move opportunity to Sales / Owner reached.

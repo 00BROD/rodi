@@ -771,7 +771,8 @@ function TriggerConfig({ wf, set, ctx }: { wf: any; set: (trigger: any) => void;
           <Select value={c.status} onChange={(v) => setC({ status: v })} placeholder={t('jeder')} options={[['confirmed', t('bestätigt')], ['cancelled', t('abgesagt')], ['showed', t('erschienen')], ['noshow', t('nicht erschienen')]]} />
         </Field>
       )}
-      {trig.type.startsWith('opportunity.') && (
+      {/* Rodi: opportunity.idle declares its own pipeline/stage fields (server/modules/deal-idle.ts). */}
+      {trig.type.startsWith('opportunity.') && trig.type !== 'opportunity.idle' && (
         <Field label="Pipeline">
           <Select value={c.pipeline_id} onChange={(v) => setC({ pipeline_id: v, stage_id: '' })} placeholder={t('jede')} options={ctx.pipelines.map((p: any) => [p.id, p.name])} />
         </Field>
