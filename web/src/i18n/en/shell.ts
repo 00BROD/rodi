@@ -8,6 +8,7 @@ export default {
   Arbeitsfläche: 'Workspace',
   Berichte: 'Reports',
   Ergebnisse: 'Results',
+  Heute: 'Today',
   Projekt: 'Project',
   Konversationen: 'Conversations',
   Anrufe: 'Calls',
