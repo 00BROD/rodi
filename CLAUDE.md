@@ -66,7 +66,10 @@ committed here will be published.
 
 - Sales demo (2026-12-10): `scripts/rodi-demo-seed.ts --data-dir ~/hyperlevel-demo` seeds one fictional US auto shop (3 ad
   campaigns x 30 days, leads, won jobs) into its OWN folder, never `~/hyperlevel-data`. Run it on port 4701. UI money now
-  defaults to USD (`web/src/api.ts`); 23 web files still hard-code 'EUR'. Ads, Attribution, Video and AI Studio pages
+  defaults to USD (`web/src/api.ts` money/amount/euro, `fmtMoney`); some pages still hard-code 'EUR' for records without a
+  currency. The seed also writes paid invoices (revenue, ROAS), missed calls + receptionist sessions + callbacks (Results
+  29/30, Today, agency Guarantees) and the user's `lang: 'en'` (else the assistant is named "Assistent": the server
+  defaults to German when a user has no language; flipping that breaks companion tests, so it stays). Ads, Attribution, Video and AI Studio pages
   translated to English 2026-12-10 and checked in a browser (8 pages, 0 German lines). The seed prints its random
   password once: redirect it to a chmod 600 file outside the repo (current demo: ~/hyperlevel-demo-1210, login in
   ~/hyperlevel-demo-1210.login.txt).

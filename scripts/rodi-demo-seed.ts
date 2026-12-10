@@ -44,7 +44,7 @@ const daysAgo = (d: number, h = 12) => {
 const email = 'demo@example.com';
 const password = value('password') || randomBytes(6).toString('base64url');
 const uid = id();
-db.insert('users', { id: uid, email, name: 'Demo Admin', password_hash: hashPassword(password), role: 'admin', locations: [], created_at: now() });
+db.insert('users', { id: uid, email, name: 'Demo Admin', password_hash: hashPassword(password), role: 'admin', locations: [], lang: 'en', created_at: now() });
 // Already set up: no first-run "What do you do?" popup over the demo.
 db.insert('user_prefs', { user_id: uid, data: { asked: true, goal_asked: true }, updated_at: now() });
 
@@ -52,7 +52,8 @@ const loc = createLocation(db, 'Example Auto Repair', 'America/Los_Angeles', {
   email: 'service@example.com',
   phone: '+15105550100',
   address: '100 Example Ave, Fremont, CA 94538',
-  settings: { email: { provider: 'log' }, sms: { provider: 'log' }, currency: 'USD' },
+  // Results terms (agency-set): live 18 days ago, 30 captured jobs promised, $420 average ticket.
+  settings: { email: { provider: 'log' }, sms: { provider: 'log' }, currency: 'USD', results: { target: 30, go_live: daysAgo(18).slice(0, 10), avg_ticket_cents: 42000 } },
 });
 const L = loc.id;
 const stages = ['New lead', 'Called back', 'Booked', 'Quoted', 'Won'].map((name) => ({ id: id(8), name }));
@@ -108,9 +109,39 @@ for (const c of CAMPAIGNS) {
   }
 }
 
+// Results: missed calls since go-live. Most are caught by the receptionist (vehicle + problem saved = captured job); most
+// captured callers get a same-day callback, some late, some not yet, so the board shows real-looking flags.
+const CARS = ['2016 Honda Civic', '2019 Toyota Camry', '2014 Ford F-150', '2018 Nissan Altima', '2012 Chevy Silverado', '2020 Tesla Model 3', '2015 BMW 328i'];
+const ISSUES = ['Grinding when braking', 'Check engine light on', 'AC blowing warm', 'Car will not start', 'Shakes at highway speed', 'Overheating', 'Oil leak under the car'];
+for (let d = 18; d >= 0; d--) {
+  const calls = 1 + Math.floor(rand() * 3);
+  for (let i = 0; i < calls; i++) {
+    const at = daysAgo(d, 8 + Math.floor(rand() * 9));
+    if (Date.parse(at) > Date.now()) continue;
+    const from = `+1510555${String(100 + (phone++ % 100)).padStart(4, '0')}`;
+    const callId = id();
+    const end = new Date(Date.parse(at) + 150e3).toISOString();
+    db.insert('calls', { id: callId, location_id: L, direction: 'in', from_number: from, to_number: '+15105550100', status: 'no-answer', answered: 0, started_at: at, ended_at: end, updated_at: end });
+    if (rand() < 0.1) continue; // hung up before the receptionist: missed, not caught
+    const first = pick(FIRST);
+    const last = pick(LAST);
+    const cid = id();
+    const full = rand() < 0.92; // a few callers leave before giving the car
+    const vehicle = full ? pick(CARS) : '';
+    const problem = pick(ISSUES);
+    db.insert('contacts', { id: cid, location_id: L, first_name: first, last_name: last, phone: from, source: 'Phone call', created_at: at, updated_at: at, last_activity_at: at });
+    db.insert('voice_ai_sessions', { id: id(), location_id: L, call_id: callId, call_sid: `CA${callId}`, contact_id: cid, from_number: from, status: 'ended', outcome: 'lead_captured', summary: full ? `${vehicle}: ${problem}` : problem, vehicle, problem, started_at: at, last_at: end, ended_at: end });
+    const r = rand();
+    if (!full || r > 0.92) continue; // not called back yet
+    const back = new Date(Date.parse(at) + (r < 0.82 ? 40 + rand() * 120 : 20 * 60 + rand() * 120) * 60e3).toISOString(); // same day, or next morning (late)
+    if (Date.parse(back) > Date.now()) continue;
+    db.insert('calls', { id: id(), location_id: L, contact_id: cid, direction: 'out', from_number: '+15105550100', to_number: from, status: 'completed', answered: 1, duration: 180, started_at: back, ended_at: back, updated_at: back });
+  }
+}
+
 const count = (t: string) => Number(db.get(`SELECT COUNT(*) n FROM ${t} WHERE location_id = ?`, L)?.n ?? 0);
 console.log(`Rodi demo in ${config.dataDir}`);
 console.log(`  Login: ${email} / ${password}`);
-console.log(`  ${loc.name}: ${count('contacts')} leads, ${count('opportunities')} deals, ${count('invoices')} paid invoices, ${CAMPAIGNS.length} campaigns x 30 days`);
+console.log(`  ${loc.name}: ${count('contacts')} leads, ${count('opportunities')} deals, ${count('invoices')} paid invoices, ${count('voice_ai_sessions')} calls caught, ${CAMPAIGNS.length} campaigns x 30 days`);
 await instance.close();
 process.exit(0);

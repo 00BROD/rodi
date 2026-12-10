@@ -16,11 +16,11 @@ export function learn(tourOrPath?: string) {
   void import('./engine').then((m) => m.learnHere(tourOrPath ?? curPath()));
 }
 
-const LABELS = { tour: 'Tour starten', learn: 'Lernen', guided: 'Geführte Tour starten', academy: 'Academy starten' } as const;
+const LABELS = { tour: 'Start tour', learn: 'Learn', guided: 'Start guided tour', academy: 'Start the Academy' } as const;
 
 export function LearnLink({ tour, label = 'tour', className = 'btn small secondary' }: { tour?: string; label?: keyof typeof LABELS; className?: string }) {
   return (
-    <button type="button" className={`${className} learn-link`} data-tour="learn" onClick={() => learn(tour)} title="Geführte Tour zu diesem Bereich – direkt in der echten Oberfläche">
+    <button type="button" className={`${className} learn-link`} data-tour="learn" onClick={() => learn(tour)} title="Guided tour of this area, right in the real interface">
       <Icon name="academy" size={14} /> {LABELS[label]}
     </button>
   );
