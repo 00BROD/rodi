@@ -41,6 +41,9 @@ committed here will be published.
   (server/services/appearance-model.ts) and its icon in `theme/packs/solid.ts`; `tests/theme.test.ts` checks all three.
   A new `docs/*.md` page needs a link in README.md and docs/README.md (`tests/docs.test.ts`). (2026-12-09: Today/Results
   and RODI-SALES.md shipped unregistered; "pre-existing" failures were ours.)
+- A new workflow trigger must be opened in the editor once: `web/src/pages/Workflows.tsx` adds generic fields by type prefix
+  (e.g. Pipeline for every `opportunity.*`), which can duplicate the trigger's own fields. (2026-12-09: Deal idle showed
+  Pipeline twice.)
 - New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
 
 ## Where things stand (2026-12-09)
