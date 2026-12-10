@@ -31,17 +31,17 @@ describe('calling window (pure)', () => {
   it('is open on working days within the hours, in the sub-account timezone', () => {
     expect(callingWindow(s, TZ, new Date(MONDAY_10)).open).toBe(true);
     expect(callingWindow(s, TZ, new Date('2026-10-05T16:59:00Z')).open).toBe(true); // 18:59
-    expect(callingWindow(s, TZ, new Date('2026-10-05T17:00:00Z'))).toMatchObject({ open: false, reason: 'Anrufzeit endete um 19:00 Uhr' }); // 19:00
-    expect(callingWindow(s, TZ, new Date('2026-10-05T06:30:00Z'))).toMatchObject({ open: false, reason: 'Anrufzeit beginnt um 09:00 Uhr', next: '2026-10-05T07:00:00.000Z' });
+    expect(callingWindow(s, TZ, new Date('2026-10-05T17:00:00Z'))).toMatchObject({ open: false, reason: 'calling hours ended at 19:00' }); // 19:00
+    expect(callingWindow(s, TZ, new Date('2026-10-05T06:30:00Z'))).toMatchObject({ open: false, reason: 'calling hours start at 09:00', next: '2026-10-05T07:00:00.000Z' });
   });
   it('skips weekends and public holidays and says when it opens next', () => {
     const sat = callingWindow(s, TZ, new Date('2026-10-10T09:00:00Z'));
     expect(sat.open).toBe(false);
-    expect(sat.reason).toContain('Wochentag');
+    expect(sat.reason).toContain('weekday');
     expect(sat.next).toBe('2026-10-12T07:00:00.000Z'); // Monday 09:00
     const holiday = callingWindow(s, TZ, new Date('2026-12-25T09:00:00Z'));
     expect(holiday).toMatchObject({ open: false });
-    expect(holiday.reason).toContain('Feiertag (1. Weihnachtstag)');
+    expect(holiday.reason).toContain('holiday (1. Weihnachtstag)');
     expect(holiday.next).toBe('2026-12-28T08:00:00.000Z');
     // Fronleichnam only counts with the right state.
     expect(callingWindow({ ...s, holiday_state: 'BY' }, TZ, new Date('2026-06-04T09:00:00Z')).open).toBe(false);
@@ -65,7 +65,7 @@ describe('may this contact be called (pure)', () => {
     expect(dialVerdict({ ...base, notBefore: new Date(Date.now() + 60_000).toISOString() })).toMatchObject({ code: 'recent' });
   });
   it('the strict rule needs a confirmed consent (and the module)', () => {
-    expect(dialVerdict({ ...base, consentPolicy: 'strict', consent: { allow: true, reason: '', confirmed: false } })).toMatchObject({ code: 'consent', reason: expect.stringContaining('bestätigte') });
+    expect(dialVerdict({ ...base, consentPolicy: 'strict', consent: { allow: true, reason: '', confirmed: false } })).toMatchObject({ code: 'consent', reason: expect.stringContaining('confirmed') });
     expect(dialVerdict({ ...base, consentPolicy: 'strict' }).ok).toBe(true);
     expect(dialVerdict({ ...base, consentPolicy: 'strict', consent: null })).toMatchObject({ code: 'consent' });
     expect(dialVerdict({ ...base, consent: null }).ok).toBe(true);
@@ -189,7 +189,7 @@ describe('power dialer', () => {
     // Dana ("Nicht stören") and Rita (consent withdrawn) are marked on the way; Chris is next.
     expect((await next()).item.contact.name).toBe('Chris');
     const after = await items();
-    expect(after.find((i) => i.name === 'Dana')).toMatchObject({ status: 'blocked', blocked_reason: expect.stringContaining('Nicht stören') });
+    expect(after.find((i) => i.name === 'Dana')).toMatchObject({ status: 'blocked', blocked_reason: expect.stringContaining('Do not disturb') });
     expect(after.find((i) => i.name === 'Rita')).toMatchObject({ status: 'blocked', blocked_reason: expect.stringContaining('widerrufen') });
     // Another person is not offered the entry Chris is locked to.
     const other = await t.api.post(`/api/dialer/lists/${listId}/next`, {}, {});
@@ -202,20 +202,20 @@ describe('power dialer', () => {
     expect((await bea('POST', '/api/auth/login', { email: 'bea@example.com', password: 'passwort-b1' })).status).toBe(200);
     const r = await bea('POST', `/api/dialer/lists/${listId}/next`, {});
     expect(r.data.item.contact.name).not.toBe('Chris'); // locked to the first person
-    expect((await bea('POST', '/api/calls', { contact_id: ids.chris, dialer_item_id: itemOf['Chris'] })).data.error).toContain('jemand anderem');
-    expect((await bea('POST', `/api/dialer/items/${itemOf['Chris']}/dial`)).data.error).toContain('jemand anderem');
+    expect((await bea('POST', '/api/calls', { contact_id: ids.chris, dialer_item_id: itemOf['Chris'] })).data.error).toContain('Someone else');
+    expect((await bea('POST', `/api/dialer/items/${itemOf['Chris']}/dial`)).data.error).toContain('Someone else');
     await bea('POST', `/api/dialer/items/${r.data.item.id}/skip`, {});
   });
 
   it('refuses the call itself on the server – click-to-call included – when the rules say no', async () => {
     // Dana: "Nicht stören".
     const danaItem = itemOf['Dana'];
-    expect((await t.api.post(`/api/dialer/items/${danaItem}/dial`)).data.error).toContain('Nicht stören');
+    expect((await t.api.post(`/api/dialer/items/${danaItem}/dial`)).data.error).toContain('Do not disturb');
     const blocked = await t.api.post('/api/calls', { contact_id: ids.dnd, dialer_item_id: danaItem });
     expect(blocked.status).toBe(400);
-    expect(blocked.data.error).toContain('Nicht stören');
+    expect(blocked.data.error).toContain('Do not disturb');
     expect(t.app.db.get('SELECT COUNT(*) n FROM calls WHERE contact_id = ?', ids.dnd)!.n).toBe(0);
-    expect((await t.api.post('/api/calls', { contact_id: ids.anna, dialer_item_id: 'gibtsnicht' })).data.error).toContain('nicht gefunden');
+    expect((await t.api.post('/api/calls', { contact_id: ids.anna, dialer_item_id: 'gibtsnicht' })).data.error).toContain('not found');
   });
 
   it('places the call for an allowed entry and ties it to the list entry', async () => {
@@ -238,7 +238,7 @@ describe('power dialer', () => {
     expect(t.app.db.get('SELECT disposition FROM calls WHERE id = ?', ids.annaCall)!.disposition).toBe('no_answer');
     expect(t.app.db.get('SELECT body FROM notes WHERE contact_id = ?', ids.anna)!.body).toContain('Mailbox ohne Ansage');
     await t.app.events.flush();
-    expect(events.find((e) => e.type === 'dialer.disposition')!.data).toMatchObject({ contactId: ids.anna, disposition: 'no_answer', label: 'Nicht erreicht', attempts: 1 });
+    expect(events.find((e) => e.type === 'dialer.disposition')!.data).toMatchObject({ contactId: ids.anna, disposition: 'no_answer', label: 'No answer', attempts: 1 });
     expect((await t.api.post(`/api/dialer/items/${annaItem}/disposition`, { code: 'gibtsnicht' })).status).toBe(400);
     // Two hours later Anna is due again (and goes before fresh entries); two more misses use up the attempts.
     pinClock('2026-10-05T10:05:00Z');
@@ -248,14 +248,14 @@ describe('power dialer', () => {
     expect((await next()).item.contact.name).toBe('Anna Alt');
     const last = await t.api.post(`/api/dialer/items/${annaItem}/disposition`, { code: 'no_answer' });
     expect(last.data.item).toMatchObject({ status: 'done', attempts: 3 });
-    expect((await items()).find((i) => i.name === 'Anna Alt')).toMatchObject({ status: 'done', blocked_reason: 'Nach 3 Versuchen nicht erreicht' });
+    expect((await items()).find((i) => i.name === 'Anna Alt')).toMatchObject({ status: 'done', blocked_reason: 'Not reached after 3 attempts' });
     pinClock(MONDAY_10);
   });
 
   it('a callback becomes a task for the person and is offered first once it is due', async () => {
     const ben = itemOf['Ben'];
-    expect((await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'callback' })).data.error).toContain('Datum und Uhrzeit');
-    expect((await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'callback', callback_at: '2020-01-01T10:00:00Z' })).data.error).toContain('Vergangenheit');
+    expect((await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'callback' })).data.error).toContain('date and time');
+    expect((await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'callback', callback_at: '2020-01-01T10:00:00Z' })).data.error).toContain('in the past');
     const me = (await t.api.get('/api/me')).data.user.id;
     const r = await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'callback', callback_at: '2026-10-06T07:00:00Z', callback_user: me, note: 'Nach dem Urlaub' });
     expect(r.data.item).toMatchObject({ status: 'callback', next_at: '2026-10-06T07:00:00.000Z' });
@@ -271,7 +271,7 @@ describe('power dialer', () => {
     // Another outcome replaces the open task.
     await t.api.post(`/api/dialer/items/${ben}/disposition`, { code: 'booked', note: 'Termin Donnerstag' });
     expect(t.app.db.get('SELECT COUNT(*) n FROM tasks WHERE contact_id = ? AND title LIKE ?', ids.ben, 'Rückruf:%')!.n).toBe(0);
-    expect(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', ids.ben)!.tags).toContain('termin-vereinbart');
+    expect(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', ids.ben)!.tags).toContain('audit-booked');
     pinClock(MONDAY_10);
   });
 
@@ -293,9 +293,9 @@ describe('power dialer', () => {
     pinClock('2026-10-05T17:30:00Z'); // 19:30, after the hours
     const late = await next();
     expect(late).toMatchObject({ item: null, waiting: true });
-    expect(late.reason).toContain('Anrufzeit endete um 19:00 Uhr');
+    expect(late.reason).toContain('calling hours ended at 19:00');
     pinClock('2026-10-10T09:00:00Z'); // Saturday
-    expect((await next()).reason).toContain('Wochentag');
+    expect((await next()).reason).toContain('weekday');
     await t.api.put('/api/dialer/settings', { days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] });
     expect((await next()).waiting).not.toBe(true);
     await t.api.put('/api/dialer/settings', { days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] });
@@ -305,7 +305,7 @@ describe('power dialer', () => {
     await t.api.put('/api/dialer/settings', { days: ['mon', 'tue', 'wed', 'thu', 'fri'], skip_holidays: true });
     const late2 = t.app.db.get('SELECT * FROM dialer_items WHERE list_id = ? AND contact_id = ?', listId, ids.late)!;
     const refused = await t.api.post('/api/calls', { contact_id: late2.contact_id, dialer_item_id: late2.id });
-    expect(refused.data.error).toContain('Außerhalb der Anrufzeiten');
+    expect(refused.data.error).toContain('Outside calling hours');
     pinClock(MONDAY_10);
   });
 
@@ -315,7 +315,7 @@ describe('power dialer', () => {
     expect(sync.status).toBe(200);
     const r = await next();
     expect(r.item).toBeNull();
-    expect(await items()).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Spät', status: 'blocked', blocked_reason: expect.stringContaining('bestätigte') })]));
+    expect(await items()).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Spät', status: 'blocked', blocked_reason: expect.stringContaining('confirmed') })]));
     // A confirmed consent (the person said yes) and a refresh bring the contact back.
     await t.api.post(`/api/contacts/${ids.late}/consent`, { action: 'granted', channel: 'phone', purposes: ['marketing'], note: 'Am Telefon zugestimmt' });
     expect((await t.api.post(`/api/dialer/lists/${listId}/sync`)).data.released).toBe(1);

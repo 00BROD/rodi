@@ -124,12 +124,12 @@ const TABS: [string, string][] = [
 
 /** Pages behind "Anrufe": the log, the telephone menu builder, numbers (buy, route, track), the power dialer and the conversation analysis. */
 const TOP: [string, string, boolean][] = [
-  ['log', 'Anrufliste', false],
-  ['dialer', 'Power-Dialer', false],
-  ['intel', 'Gespräche', false],
-  ['scripts', 'Leitfäden', true],
-  ['ivr', 'Telefonmenü', true],
-  ['numbers', 'Nummern', true],
+  ['log', 'Call log', false],
+  ['dialer', 'Dialer', false],
+  ['intel', 'Conversations', false],
+  ['scripts', 'Scripts', true],
+  ['ivr', 'Phone menu', true],
+  ['numbers', 'Numbers', true],
 ];
 
 export function Calls({ tab, item }: { tab?: string; item?: string }) {
@@ -139,11 +139,11 @@ export function Calls({ tab, item }: { tab?: string; item?: string }) {
   const cur = tops.some(([k]) => k === tab) ? tab! : 'log';
   return (
     <>
-      <PageHead title="Anrufe" sub="Ein- und ausgehende Anrufe über Twilio – verpasste Anrufe, Telefonmenüs, Nummern, Power-Dialer und Gesprächsauswertung">
+      <PageHead title="Calls" sub="Inbound and outbound calls over Twilio: missed calls, phone menus, numbers, dialer and call review">
         <PhoneDialButton />
         {canSettings && (
           <Link to="settings/telephony" className="btn secondary">
-            Einstellungen
+            Settings
           </Link>
         )}
       </PageHead>

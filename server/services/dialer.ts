@@ -22,17 +22,18 @@ export interface Disposition {
   tag: string;
 }
 
+// Rodi: English sales outcomes in call order (docs/RODI-SALES.md). Keys the code relies on (voicemail_drop, busy) stay.
 export const DEFAULT_DISPOSITIONS: Disposition[] = [
-  { key: 'interested', label: 'Interessiert', kind: 'final', positive: true, dnd: false, tag: '' },
-  { key: 'booked', label: 'Termin vereinbart', kind: 'final', positive: true, dnd: false, tag: 'termin-vereinbart' },
-  { key: 'callback', label: 'Rückruf vereinbart', kind: 'callback', positive: false, dnd: false, tag: '' },
-  { key: 'no_answer', label: 'Nicht erreicht', kind: 'retry', positive: false, dnd: false, tag: '' },
-  { key: 'busy', label: 'Besetzt', kind: 'retry', positive: false, dnd: false, tag: '' },
-  { key: 'voicemail', label: 'Mailbox, nichts hinterlassen', kind: 'retry', positive: false, dnd: false, tag: '' },
-  { key: 'voicemail_drop', label: 'Nachricht auf der Mailbox hinterlassen', kind: 'retry', positive: false, dnd: false, tag: '' },
-  { key: 'wrong_number', label: 'Falsche Nummer', kind: 'final', positive: false, dnd: false, tag: 'falsche-nummer' },
-  { key: 'not_interested', label: 'Kein Interesse', kind: 'final', positive: false, dnd: false, tag: '' },
-  { key: 'do_not_call', label: 'Nicht mehr anrufen', kind: 'final', positive: false, dnd: true, tag: '' },
+  { key: 'no_answer', label: 'No answer', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'busy', label: 'Busy', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'voicemail', label: 'Voicemail, no message', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'voicemail_drop', label: 'Left voicemail', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'gatekeeper', label: 'Not the owner', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'callback', label: 'Call back', kind: 'callback', positive: false, dnd: false, tag: '' },
+  { key: 'booked', label: 'Audit booked', kind: 'final', positive: true, dnd: false, tag: 'audit-booked' },
+  { key: 'not_interested', label: 'Not interested', kind: 'final', positive: false, dnd: false, tag: '' },
+  { key: 'wrong_number', label: 'Bad number', kind: 'final', positive: false, dnd: false, tag: 'bad-number' },
+  { key: 'do_not_call', label: 'Do not call', kind: 'final', positive: false, dnd: true, tag: '' },
 ];
 
 export interface DialerSettings {
@@ -139,10 +140,10 @@ export interface Window {
 }
 
 const dayWindow = (s: Pick<DialerSettings, 'days' | 'skip_holidays' | 'holiday_state'>, ymd: string): { ok: boolean; reason: string } => {
-  if (!s.days.includes(weekdayKey(ymd))) return { ok: false, reason: 'an diesem Wochentag wird nicht angerufen' };
+  if (!s.days.includes(weekdayKey(ymd))) return { ok: false, reason: 'no calls on this weekday' };
   if (s.skip_holidays) {
     const h = germanHolidays(Number(ymd.slice(0, 4)), s.holiday_state).get(ymd);
-    if (h) return { ok: false, reason: `Feiertag (${h})` };
+    if (h) return { ok: false, reason: `holiday (${h})` };
   }
   return { ok: true, reason: '' };
 };
@@ -153,7 +154,7 @@ export function callingWindow(s: Pick<DialerSettings, 'days' | 'from' | 'to' | '
   const hm = hmInTz(at, tz);
   const today = dayWindow(s, day);
   if (today.ok && hm >= s.from && hm < s.to) return { open: true, reason: '', next: null };
-  const reason = !today.ok ? `Heute ist nicht angerufen: ${today.reason}` : hm < s.from ? `Anrufzeit beginnt um ${s.from} Uhr` : `Anrufzeit endete um ${s.to} Uhr`;
+  const reason = !today.ok ? `no calls today: ${today.reason}` : hm < s.from ? `calling hours start at ${s.from}` : `calling hours ended at ${s.to}`;
   // Next opening: later today, or the next allowed day.
   if (today.ok && hm < s.from) return { open: false, reason, next: zonedToUtc(day, s.from, tz).toISOString() };
   for (let i = 1; i <= 14; i++) {
@@ -193,16 +194,16 @@ export interface VerdictInput {
  */
 export function dialVerdict(i: VerdictInput): Verdict {
   const no = (code: Verdict['code'], reason: string): Verdict => ({ ok: false, code, reason });
-  if (!/^\+[1-9]\d{6,14}$/.test(i.phone)) return no('no_phone', 'Der Kontakt hat keine gültige Telefonnummer');
-  if (i.dnd) return no('dnd', 'Der Kontakt hat „Nicht stören“ – es wird nicht angerufen');
+  if (!/^\+[1-9]\d{6,14}$/.test(i.phone)) return no('no_phone', 'The contact has no valid phone number');
+  if (i.dnd) return no('dnd', 'The contact is on Do not disturb, no call');
   if (i.channelDnd) return no('dnd', i.channelDnd);
   if (i.consent) {
-    if (!i.consent.allow) return no('consent', i.consent.reason || 'Keine gültige Einwilligung für Anrufe');
-    if (i.consentPolicy === 'strict' && !i.consent.confirmed) return no('consent', 'Keine bestätigte Einwilligung für Anrufe (Regel „streng“)');
-  } else if (i.consentPolicy === 'strict') return no('consent', 'Das Einwilligungs-Modul fehlt – die strenge Regel erlaubt keine Anrufe');
-  if (!i.window.open) return no('hours', `Außerhalb der Anrufzeiten: ${i.window.reason}`);
-  if (i.attempts >= i.maxAttempts) return no('attempts', `Schon ${i.attempts} Versuche – mehr gibt es in dieser Liste nicht`);
-  if (i.notBefore && Date.parse(i.notBefore) > (i.at ?? new Date()).getTime()) return no('recent', 'Der nächste Versuch ist erst später fällig');
+    if (!i.consent.allow) return no('consent', i.consent.reason || 'No valid consent for calls');
+    if (i.consentPolicy === 'strict' && !i.consent.confirmed) return no('consent', 'No confirmed consent for calls (strict rule)');
+  } else if (i.consentPolicy === 'strict') return no('consent', 'The consent module is off, so the strict rule allows no calls');
+  if (!i.window.open) return no('hours', `Outside calling hours: ${i.window.reason}`);
+  if (i.attempts >= i.maxAttempts) return no('attempts', `Already ${i.attempts} attempts, the list allows no more`);
+  if (i.notBefore && Date.parse(i.notBefore) > (i.at ?? new Date()).getTime()) return no('recent', 'The next attempt is not due yet');
   return { ok: true, code: '', reason: '' };
 }
 

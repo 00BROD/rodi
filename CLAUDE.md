@@ -29,6 +29,9 @@ committed here will be published.
 - Ad numbers: one tracking number per campaign, a released number rests 30 days, never buys a number. Spec: docs/RODI-AD-NUMBERS.md.
 - Today (owner phone page): reads existing routes only; a section the login may not read is dropped, never an error.
   Spec: docs/RODI-TODAY.md.
+- Sales dialer (docs/RODI-SALES.md): English outcomes in `DEFAULT_DISPOSITIONS`; never rename `voicemail_drop` (the drop
+  route sets it). Pipeline moves on an outcome are a workflow (trigger Dialer outcome → Move opportunity), never code.
+  Dialer `reason` texts are returned in plain JSON, so `errors-en.ts` does not translate them: write them in English.
 - New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
 
 ## Where things stand (2026-12-09)
@@ -38,6 +41,8 @@ committed here will be published.
   first, desktop and phone width.
 - Before client #1: one real test call in English and one in Spanish; full-history secret scan; Brian decides on making
   the repo public (author name shows on commits).
+- 2026-12-09 eve: sales dialer slice 1 (English outcomes + screen) done; demo.test/theme.test fail 4 on clean HEAD too
+  (3 = `today` area not registered in the area list after the Today commit): open bug.
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
   Today as landing page, Ad Studio, deal-idle trigger.
 
