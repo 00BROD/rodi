@@ -67,7 +67,9 @@ committed here will be published.
 - Sales demo (2026-12-10): `scripts/rodi-demo-seed.ts --data-dir ~/hyperlevel-demo` seeds one fictional US auto shop (3 ad
   campaigns x 30 days, leads, won jobs) into its OWN folder, never `~/hyperlevel-data`. Run it on port 4701. UI money now
   defaults to USD (`web/src/api.ts`); 23 web files still hard-code 'EUR'. Ads, Attribution, Video and AI Studio pages
-  translated to English 2026-12-10 (i18n:check clean); not yet clicked through in a browser.
+  translated to English 2026-12-10 and checked in a browser (8 pages, 0 German lines). The seed prints its random
+  password once: redirect it to a chmod 600 file outside the repo (current demo: ~/hyperlevel-demo-1210, login in
+  ~/hyperlevel-demo-1210.login.txt).
 - A new permission area (`server/core/permissions.ts`) needs its English line in `server/i18n/errors-en.ts`, and a new
   `/api/<x>` route family needs a mention in docs (`tests/i18n-server-errors.test.ts`, `tests/docs.test.ts`).
   (2026-12-10: Results area and /api/war-room shipped without both.)
