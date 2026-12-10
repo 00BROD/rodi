@@ -26,6 +26,20 @@ committed here will be published.
 - When behavior changes, grep the UI, tour (`web/src/tour/`) and docs for copy that still promises the old behavior,
   then `npm run docs:gen`. (2026-12-09: review gating was removed but the page and tour still promised it.)
 - Results (guarantee view): counted from calls only; terms (target, go-live) are agency-only. Spec: docs/RODI-RESULTS.md.
+- Ad numbers: one tracking number per campaign, a released number rests 30 days, never buys a number. Spec: docs/RODI-AD-NUMBERS.md.
+- Today (owner phone page): reads existing routes only; a section the login may not read is dropped, never an error.
+  Spec: docs/RODI-TODAY.md.
+- New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
+
+## Where things stand (2026-12-09)
+- Branch `rodi/funnel-migration-v2`, pushed, repo private. Leadmaxxing gaps done: Results (3 slices, incl. EN/ES phone
+  agent and the agency board + Monday text), ad numbers, Today, review gating removed.
+- None of the new screens (Results, agency board, ad numbers column, Today) has been opened in a browser yet: do that
+  first, desktop and phone width.
+- Before client #1: one real test call in English and one in Spanish; full-history secret scan; Brian decides on making
+  the repo public (author name shows on commits).
+- Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
+  Today as landing page, Ad Studio, deal-idle trigger.
 
 ## Formatting
 - The repo has no formatter config and upstream code is not uniformly formatted. Never run prettier on an upstream file
