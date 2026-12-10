@@ -47,12 +47,15 @@ committed here will be published.
 - New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
 
 ## Where things stand (2026-12-09)
-- Branch `rodi/funnel-migration-v2`, pushed, repo private. Leadmaxxing gaps done: Results (3 slices, incl. EN/ES phone
+- Repo PUBLIC since 2026-12-09 (Brian's call): https://github.com/00BROD/rodi, default branch `rodi/funnel-migration-v2`.
+  Full-history gitleaks scan before the flip: 0 findings in Rodi commits (141 upstream test fakes / false positives).
+  Old commits carry Brian's Gmail; this checkout commits as the GitHub no-reply address (local git config). `launch.sh`
+  sets SOURCE_URL + GIT_COMMIT: push before launching so the linked commit exists.
+- Branch `rodi/funnel-migration-v2`. Leadmaxxing gaps done: Results (3 slices, incl. EN/ES phone
   agent and the agency board + Monday text), ad numbers, Today, review gating removed.
 - None of the new screens (Results, agency board, ad numbers column, Today) has been opened in a browser yet: do that
   first, desktop and phone width.
-- Before client #1: one real test call in English and one in Spanish; full-history secret scan; Brian decides on making
-  the repo public (author name shows on commits).
+- Before client #1: one real test call in English and one in Spanish.
 - 2026-12-09 eve: sales dialer slice 1 and deal idle done. demo.test "Rösterei Hafenbohne won >= 2 in 30 days" fails on
   clean HEAD too (upstream seed depends on today's date; demo only, left alone).
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,

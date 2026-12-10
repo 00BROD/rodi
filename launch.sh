@@ -3,6 +3,9 @@
 export PATH="$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 cd "$HOME/code/hyperlevel" || exit 1
 export PGHL_DATA_DIR="$HOME/hyperlevel-data"
+# AGPL-3.0 §13: every page links the exact source it runs (server/version.ts sourceHref). Push before you launch.
+export SOURCE_URL="https://github.com/00BROD/rodi"
+export GIT_COMMIT="$(git -C "$HOME/code/hyperlevel" rev-parse HEAD)"
 mkdir -p "$PGHL_DATA_DIR"
 if ! curl -s -o /dev/null http://127.0.0.1:4700; then
   nohup node --no-warnings dist-server/server/index.js >> "$PGHL_DATA_DIR/server.log" 2>&1 &
