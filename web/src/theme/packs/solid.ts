@@ -11,6 +11,7 @@ const HOLE = 'fill-rule="evenodd"';
 const SOFT = 'opacity=".5"';
 
 export const SOLID: PackDef = {
+  check: '<path d="M9.5 16.2 5.3 12a1.5 1.5 0 0 0-2.1 2.1l5.25 5.25a1.5 1.5 0 0 0 2.1 0L21 8.9a1.5 1.5 0 1 0-2.1-2.1z"/>',
   dashboard: '<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>',
   boards: `<path ${HOLE} d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M5.5 5.5h13V8h-13Z M5.5 10.5h4.5v8H5.5Z M12 10.5h6.5v8H12Z"/>`,
   workspace: `<path ${HOLE} d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M5.2 5.5h3.9v13H5.2Z M10.05 5.5h3.9v13h-3.9Z M14.9 5.5h3.9v13h-3.9Z"/>`,

@@ -30,6 +30,8 @@ export type DeptId = (typeof DEPTS)[number]['id'];
 export const DEPT_OF_ROUTE: Record<string, DeptId> = {
   agency: 'agency',
   dashboard: 'crm',
+  today: 'crm',
+  results: 'crm',
   boards: 'crm',
   workspace: 'crm',
   reports: 'crm',

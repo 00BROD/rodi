@@ -34,6 +34,13 @@ committed here will be published.
   Dialer `reason` texts are returned in plain JSON, so `errors-en.ts` does not translate them: write them in English.
 - Deal idle (docs/RODI-DEAL-IDLE.md): trigger `opportunity.idle`, once per idle stretch keyed by last touch. A trigger's SQL
   must name its type as a literal (`'$.type') = 'x'`), or `wfx-empty-config.test.ts` reports it as having no source.
+- Anything a workflow trigger starts on a schedule needs a backlog guard (an item already due before the workflow went live
+  never fires) and a business-hours gate (Mon-Sat 9-17 shop time), because a step may text a shop. Brian's hard rule: no
+  outreach outside business hours. (2026-12-09: deal idle shipped without both; caught on review, see openHour.)
+- A new menu entry in `web/src/main.tsx` also needs: `DEPT_OF_ROUTE` (theme/depts.ts), `MODULE_IDS` or `ALWAYS_VISIBLE`
+  (server/services/appearance-model.ts) and its icon in `theme/packs/solid.ts`; `tests/theme.test.ts` checks all three.
+  A new `docs/*.md` page needs a link in README.md and docs/README.md (`tests/docs.test.ts`). (2026-12-09: Today/Results
+  and RODI-SALES.md shipped unregistered; "pre-existing" failures were ours.)
 - New pages for these features are English only (no catalog namespace) until a German-speaking client needs one.
 
 ## Where things stand (2026-12-09)
@@ -43,11 +50,10 @@ committed here will be published.
   first, desktop and phone width.
 - Before client #1: one real test call in English and one in Spanish; full-history secret scan; Brian decides on making
   the repo public (author name shows on commits).
-- 2026-12-09 eve: sales dialer slice 1 (English outcomes + screen) done; demo.test/theme.test fail 4 on clean HEAD too
-  (3 = `today` area not registered in the area list after the Today commit): open bug.
+- 2026-12-09 eve: sales dialer slice 1 and deal idle done. demo.test "Rösterei Hafenbohne won >= 2 in 30 days" fails on
+  clean HEAD too (upstream seed depends on today's date; demo only, left alone).
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
   Today as landing page, Ad Studio, War Room.
-- 2026-12-09 eve: deal-idle trigger done. docs.test.ts fails 1 on clean HEAD too (open).
 
 ## Formatting
 - The repo has no formatter config and upstream code is not uniformly formatted. Never run prettier on an upstream file

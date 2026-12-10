@@ -43,13 +43,23 @@ export interface IdleDeal {
   idle_days: number;
 }
 
+const DAY = 864e5;
+const clampDays = (v: unknown) => Math.min(90, Math.max(1, Math.floor(Number(v) || 7)));
+
+/** Mon-Sat, 9:00 to 17:00 in the shop's time zone (Sunday is not a business day). */
+export function openHour(at: Date, timeZone: string): boolean {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(at).map((x) => [x.type, x.value]),
+  );
+  return p.weekday !== 'Sun' && +p.hour >= 9 && +p.hour < 17;
+}
+
 /** Last touch of a deal: the later of its stage change and its last edit. */
 const TOUCH = `MAX(COALESCE(stage_changed_at, ''), updated_at)`;
 
 /** Open deals of a location untouched for at least cfg.days (1-90) at `now`. */
 export function idleDeals(db: Parameters<Module['register']>[0]['db'], locationId: string, cfg: IdleCfg, now: Date): IdleDeal[] {
-  const days = Math.min(90, Math.max(1, Math.floor(Number(cfg.days) || 7)));
-  const before = new Date(now.getTime() - days * 864e5).toISOString();
+  const before = new Date(now.getTime() - clampDays(cfg.days) * DAY).toISOString();
   const where = ['location_id = ?', `status = 'open'`, `${TOUCH} <= ?`];
   const args: string[] = [locationId, before];
   if (cfg.pipeline_id) (where.push('pipeline_id = ?'), args.push(cfg.pipeline_id));
@@ -70,7 +80,15 @@ export async function runDealIdle(app: Parameters<Module['register']>[0], at = n
   ]);
   let started = 0;
   for (const wf of flows) {
-    for (const d of idleDeals(app.db, wf.location_id, wf.trigger.config ?? {}, at)) {
+    const loc = app.location(wf.location_id);
+    // A follow-up may text the shop: nothing starts outside its business hours (Mon-Sat 9-17, shop time). The deal waits for the next open hour.
+    if (!loc || !openHour(at, loc.timezone || 'America/Los_Angeles')) continue;
+    const cfg = wf.trigger.config ?? {};
+    const live = Date.parse(wf.updated_at);
+    for (const d of idleDeals(app.db, wf.location_id, cfg, at)) {
+      // Backlog guard: a deal already idle before the workflow went live (or was last saved) never fires, so switching the trigger on
+      // over an old pipeline does not release a wave of follow-ups. It fires again once it is touched and goes quiet.
+      if (Date.parse(d.touched) + clampDays(cfg.days) * DAY < live) continue;
       const fresh = app.db.run(
         'INSERT OR IGNORE INTO deal_idle_fires (workflow_id, opportunity_id, touched, created_at) VALUES (?, ?, ?, ?)',
         wf.id,

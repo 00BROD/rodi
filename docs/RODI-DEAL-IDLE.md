@@ -13,6 +13,9 @@ the board. Code: `server/modules/deal-idle.ts`. Test: `tests/rodi-deal-idle.test
 - Fires **once per idle stretch**: `deal_idle_fires` is keyed by workflow, deal and last-touch time. A touch starts a new stretch,
   so the same deal can fire again after it goes quiet again. Re-entry is always allowed for this trigger.
 - The workflow runs for the deal's contact. Event data: `opportunity_id`, `idle_days`, `pipeline_id`, `stage_id`.
+- **Backlog guard:** a deal already idle before the workflow went live (or was last saved) never fires. Switching the trigger
+  on over an old pipeline releases nothing; such a deal fires after its next touch and quiet stretch.
+- **Business hours:** nothing starts outside Mon-Sat 9:00-17:00 in the shop's time zone; a due deal waits for the next open hour.
 - Checked hourly on the app tick (up to an hour late; idle is measured in days). Each fire logs a JSON line `event: deal_idle`.
 - Won, lost and abandoned deals never fire.
 

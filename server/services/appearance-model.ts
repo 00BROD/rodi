@@ -198,7 +198,8 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
 
 export const MODULE_IDS: string[] = MODULE_SECTIONS.flatMap((s) => s.modules.map(([id]) => id));
 /** The menu entries that cannot be hidden: the landing page, the settings (the way back), the agency and the Papierkorb (deleted things must stay findable). */
-export const ALWAYS_VISIBLE = ['dashboard', 'settings', 'agency', 'trash'];
+// Rodi: Today and Results are the owner's two core pages (docs/RODI-TODAY.md, docs/RODI-RESULTS.md); they never hide.
+export const ALWAYS_VISIBLE = ['dashboard', 'settings', 'agency', 'trash', 'today', 'results'];
 
 export interface Profile {
   id: string;
