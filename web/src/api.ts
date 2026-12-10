@@ -87,9 +87,9 @@ export const api = {
 };
 
 // Numbers, money and dates follow the UI language (i18n/index.ts: de-DE for German, the browser's variant for English).
-export const money = (cents: number, currency = 'EUR') => fmtMoney(cents, currency);
+export const money = (cents: number, currency = 'USD') => fmtMoney(cents, currency);
 /** Sums per currency (`sumByCurrency` in format.ts) as "1.200,00 € · 300,00 $" – never added up; no sum at all is 0 in `fallback`. */
-export const moneyList = (sums: [string, number][], fallback = 'EUR') => (sums.length ? sums.map(([c, v]) => money(v, c)).join(' · ') : money(0, fallback));
+export const moneyList = (sums: [string, number][], fallback = 'USD') => (sums.length ? sums.map(([c, v]) => money(v, c)).join(' · ') : money(0, fallback));
 /** Whole-unit amount (deal values) in any currency, no decimals. */
 export const amount = (v: number, currency = 'EUR') => fmtMoney((v || 0) * 100, currency || 'EUR', { maximumFractionDigits: 0 });
 export const euro = (v: number) => fmtMoney((v || 0) * 100, 'EUR', { maximumFractionDigits: 0 });

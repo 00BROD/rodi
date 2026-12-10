@@ -59,7 +59,18 @@ committed here will be published.
 - 2026-12-09 eve: sales dialer slice 1 and deal idle done. demo.test "Rösterei Hafenbohne won >= 2 in 30 days" fails on
   clean HEAD too (upstream seed depends on today's date; demo only, left alone).
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
-  Today as landing page, Ad Studio, War Room.
+  Today as landing page, Ad Studio.
+- War Room / Recreate stay in the PRIVATE rodi-platform repo (app.rodiscales.com). This app only links to it: `WAR_ROOM_URL`
+  (https only, `server/version.ts` warRoomHref) → admin-only `GET /api/war-room` → admin-only sidebar item, new tab. Never
+  copy War Room code, prompts or schema into this repo (public + AGPL). Test: `tests/war-room-link.test.ts`.
+
+- Sales demo (2026-12-10): `scripts/rodi-demo-seed.ts --data-dir ~/hyperlevel-demo` seeds one fictional US auto shop (3 ad
+  campaigns x 30 days, leads, won jobs) into its OWN folder, never `~/hyperlevel-data`. Run it on port 4701. UI money now
+  defaults to USD (`web/src/api.ts`); 23 web files still hard-code 'EUR'. Ads, Attribution, Video and AI Studio pages
+  translated to English 2026-12-10 (i18n:check clean); not yet clicked through in a browser.
+- A new permission area (`server/core/permissions.ts`) needs its English line in `server/i18n/errors-en.ts`, and a new
+  `/api/<x>` route family needs a mention in docs (`tests/i18n-server-errors.test.ts`, `tests/docs.test.ts`).
+  (2026-12-10: Results area and /api/war-room shipped without both.)
 
 ## Formatting
 - The repo has no formatter config and upstream code is not uniformly formatted. Never run prettier on an upstream file

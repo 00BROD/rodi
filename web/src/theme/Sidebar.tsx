@@ -146,6 +146,11 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
   const split = useNavSplit(entries.filter((n) => n[0] !== 'group' && isShown(n[0])).map((n) => n[0]), cur);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [cur]);
+  // War Room: a separate private app (WAR_ROOM_URL), linked for admins only; no link when the server has none.
+  const [warRoom, setWarRoom] = useState<string | null>(null);
+  useEffect(() => {
+    if (session.user.role === 'admin') api.get<{ url: string | null }>('/api/war-room').then((r) => setWarRoom(r.url), () => setWarRoom(null));
+  }, [session.user.role]);
   const hereItem = split.here ? (entries.find((n) => n[0] === split.here) as NavItem | undefined) : undefined;
   // Favoriten (☆ in Ctrl+K): pages the person pinned, at the top – only those they may still open
   const rootOf = (path: string) => path.split(/[/?]/)[0];
@@ -239,6 +244,14 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
               </NavLink>
               {dotsKey('agency', t('Agentur'))}
             </span>
+            {warRoom && (
+              <span className="nav-item">
+                <a href={warRoom} target="_blank" rel="noopener noreferrer" aria-label={rail ? t('War Room') : undefined} {...tipFor(t('War Room'))}>
+                  <Icon name="trophy" size={18} />
+                  <span className="nav-label">{t('War Room')}</span>
+                </a>
+              </span>
+            )}
             <div className="group">{t('Sub-Account')}</div>
           </>
         )}

@@ -4758,6 +4758,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Konversationen": "Conversations",
   "Kalender": "Calendars",
   "Kontakte": "Contacts",
+  "Ergebnisse (Garantie)": "Results (guarantee)",
   "Aufgaben & Projekte": "Tasks & projects",
   "Kampagnen & Vorlagen": "Campaigns & templates",
   "Automationen": "Automations",

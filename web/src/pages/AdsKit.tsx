@@ -8,35 +8,35 @@ export const PLATFORM_LABEL: Record<Platform, string> = { meta: 'Meta', google: 
 export const PLATFORM_FULL: Record<Platform, string> = { meta: 'Meta (Facebook & Instagram)', google: 'Google Ads' };
 
 export const GOALS: [string, string, string][] = [
-  ['leads', 'Leads gewinnen', 'Kontaktanfragen: Sofortformular bei Meta, Suchanzeigen bei Google'],
-  ['traffic', 'Website-Besucher', 'Menschen auf eine Seite bringen (Funnel, Website)'],
-  ['conversions', 'Conversions', 'Verkäufe oder Anmeldungen – braucht Pixel bzw. Conversion-Erfassung'],
-  ['reach', 'Reichweite', 'Möglichst viele Menschen erreichen (nur Meta)'],
+  ['leads', 'Get leads', 'Contact requests: instant form on Meta, search ads on Google'],
+  ['traffic', 'Website visitors', 'Send people to a page (funnel, website)'],
+  ['conversions', 'Conversions', 'Sales or signups. Needs a pixel or conversion tracking'],
+  ['reach', 'Reach', 'Reach as many people as possible (Meta only)'],
 ];
 
 export const CTAS: [string, string][] = [
-  ['LEARN_MORE', 'Mehr dazu'],
-  ['SIGN_UP', 'Registrieren'],
-  ['CONTACT_US', 'Kontakt'],
-  ['GET_QUOTE', 'Angebot einholen'],
-  ['APPLY_NOW', 'Jetzt bewerben'],
-  ['DOWNLOAD', 'Herunterladen'],
-  ['SUBSCRIBE', 'Abonnieren'],
-  ['BOOK_TRAVEL', 'Jetzt buchen'],
-  ['SHOP_NOW', 'Jetzt kaufen'],
-  ['ORDER_NOW', 'Jetzt bestellen'],
-  ['GET_OFFER', 'Angebot sichern'],
+  ['LEARN_MORE', 'Learn more'],
+  ['SIGN_UP', 'Sign up'],
+  ['CONTACT_US', 'Contact us'],
+  ['GET_QUOTE', 'Get quote'],
+  ['APPLY_NOW', 'Apply now'],
+  ['DOWNLOAD', 'Download'],
+  ['SUBSCRIBE', 'Subscribe'],
+  ['BOOK_TRAVEL', 'Book now'],
+  ['SHOP_NOW', 'Shop now'],
+  ['ORDER_NOW', 'Order now'],
+  ['GET_OFFER', 'Get offer'],
 ];
 
 export const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple']> = {
-  draft: ['Entwurf', 'gray'],
-  publishing: ['Wird angelegt …', 'blue'],
-  paused: ['Pausiert', 'yellow'],
-  active: ['Aktiv', 'green'],
-  error: ['Fehler', 'red'],
-  ended: ['Beendet', 'gray'],
-  deleted: ['Gelöscht', 'gray'],
-  other: ['Unbekannt', 'gray'],
+  draft: ['Draft', 'gray'],
+  publishing: ['Creating…', 'blue'],
+  paused: ['Paused', 'yellow'],
+  active: ['Active', 'green'],
+  error: ['Error', 'red'],
+  ended: ['Ended', 'gray'],
+  deleted: ['Deleted', 'gray'],
+  other: ['Unknown', 'gray'],
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -139,4 +139,4 @@ export const toCents = (v: string) => {
   const n = Number(String(v).replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 };
-export const fromCents = (c: number | undefined | null) => (c ? String(Math.round(c) / 100).replace('.', ',') : '');
+export const fromCents = (c: number | undefined | null) => (c ? String(Math.round(c) / 100) : '');

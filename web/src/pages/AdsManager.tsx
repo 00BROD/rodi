@@ -10,6 +10,7 @@ import { AdsModal, PlatformBadge, StatusBadge, fromCents, toCents } from './AdsK
 import { AdsRules } from './AdsRules';
 import { AdsWizard } from './AdsWizard';
 import { SortableGrid } from '../sortable/Sortable';
+import { fmtNumber } from '../i18n';
 
 /**
  * Anzeigen: create and manage Meta (Facebook/Instagram) and Google Ads campaigns. Everything is created paused;
@@ -18,11 +19,11 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const TABS: [string, string][] = [
-  ['campaigns', 'Kampagnen'],
-  ['audiences', 'Zielgruppen'],
-  ['leads', 'Lead-Formulare'],
-  ['rules', 'Regeln'],
-  ['connections', 'Verbindungen'],
+  ['campaigns', 'Campaigns'],
+  ['audiences', 'Audiences'],
+  ['leads', 'Lead forms'],
+  ['rules', 'Rules'],
+  ['connections', 'Connections'],
 ];
 
 export function AdsManager({ path }: { path: string[] }) {
@@ -31,10 +32,10 @@ export function AdsManager({ path }: { path: string[] }) {
   const tab = TABS.some(([k]) => k === first) ? first! : 'campaigns';
   return (
     <div className="ads">
-      <PageHead title="Anzeigen" sub="Kampagnen bei Meta und Google erstellen und steuern – alles wird pausiert angelegt, aktiviert wird mit deiner Bestätigung.">
+      <PageHead title="Ads" sub="Create and run campaigns on Meta and Google. Everything is created paused and goes live only when you confirm.">
         {tab === 'campaigns' && (
           <button className="btn" data-tour="ads-new" onClick={() => navigate('ads/new')}>
-            + Neue Kampagne
+            + New campaign
           </button>
         )}
       </PageHead>
@@ -48,9 +49,9 @@ export function AdsManager({ path }: { path: string[] }) {
   );
 }
 
-const VIA: Record<string, string> = { mcp: 'MCP-Client', agent: 'KI-Agent', api_key: 'API-Schlüssel', agency_key: 'Agentur-Schlüssel' };
-const int = (v: number | null | undefined) => (v ?? 0).toLocaleString('de-DE');
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`);
+const VIA: Record<string, string> = { mcp: 'MCP client', agent: 'AI agent', api_key: 'API key', agency_key: 'Agency key' };
+const int = (v: number | null | undefined) => fmtNumber(v ?? 0);
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${fmtNumber(v, { maximumFractionDigits: 2 })}%`);
 
 type Row = {
   key: string;
@@ -82,7 +83,7 @@ function Campaigns() {
     await act(async () => {
       await api.get(`/api/ads/campaigns?${qs}&refresh=1`);
       await api.post('/api/ads/sync', {}).catch(() => null);
-    }, 'Aktualisiert');
+    }, 'Updated');
     setBusy(false);
     void reload();
     void approvals.reload();
@@ -99,22 +100,22 @@ function Campaigns() {
     <>
       {(approvals.data ?? []).length > 0 && (
         <div className="card ads-approvals" data-tour="ads-approvals">
-          <h2>Freigaben ({approvals.data!.length})</h2>
-          <p className="muted small">API-Schlüssel, MCP-Clients und der KI-Agent geben nie selbst Geld aus – sie fragen hier an. Prüfe die Änderung und entscheide.</p>
+          <h2>Approvals ({approvals.data!.length})</h2>
+          <p className="muted small">API keys, MCP clients and the AI agent never spend money on their own. They ask here. Check the change and decide.</p>
           {approvals.data!.map((a) => (
             <div key={a.id} className="ads-approval">
               <div>
                 <strong>{a.summary}</strong>
                 <div className="muted small">
-                  Angefragt über {VIA[a.requested_via] ?? a.requested_via ?? 'API'}{a.requested_by_name && a.requested_by_name !== VIA[a.requested_via] ? ` (${a.requested_by_name})` : ''} · {dt(a.created_at)} · gültig bis {dt(a.expires_at)}
+                  Requested via {VIA[a.requested_via] ?? a.requested_via ?? 'API'}{a.requested_by_name && a.requested_by_name !== VIA[a.requested_via] ? ` (${a.requested_by_name})` : ''} · {dt(a.created_at)} · valid until {dt(a.expires_at)}
                 </div>
               </div>
               <div className="actions">
                 <button className="btn small" onClick={() => setDialog({ kind: 'approve', approval: a })}>
-                  Prüfen & freigeben
+                  Review & approve
                 </button>
-                <button className="btn small secondary" onClick={() => confirmAsk('Anfrage ablehnen? Es wird nichts geändert.') && run(() => api.post(`/api/ads/approvals/${a.id}/reject`, {}), 'Abgelehnt')}>
-                  Ablehnen
+                <button className="btn small secondary" onClick={() => confirmAsk('Reject the request? Nothing will change.') && run(() => api.post(`/api/ads/approvals/${a.id}/reject`, {}), 'Rejected')}>
+                  Reject
                 </button>
               </div>
             </div>
@@ -123,8 +124,8 @@ function Campaigns() {
       )}
 
       <RangePicker from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })}>
-        <button className="btn secondary attr-export" disabled={busy} onClick={refresh} title="Status, Budgets und Zahlen von Meta und Google neu laden">
-          <Icon name="refresh" /> {busy ? 'Lädt …' : 'Aktualisieren'}
+        <button className="btn secondary attr-export" disabled={busy} onClick={refresh} title="Reload status, budgets and numbers from Meta and Google">
+          <Icon name="refresh" /> {busy ? 'Loading…' : 'Refresh'}
         </button>
       </RangePicker>
 
@@ -133,8 +134,8 @@ function Campaigns() {
       ) : (
         <>
           {data && !anyConnected && (
-            <Empty action={<Link to="ads/connections" className="btn">Werbekonto verbinden</Link>} tour="ads-empty">
-              Verbinde Meta Ads oder Google Ads, um Kampagnen direkt hier zu erstellen und zu steuern.
+            <Empty action={<Link to="ads/connections" className="btn">Connect ad account</Link>} tour="ads-empty">
+              Connect Meta Ads or Google Ads to create and run campaigns right here.
             </Empty>
           )}
           {data && Object.entries(data.errors ?? {}).map(([p, e]) => (
@@ -144,25 +145,25 @@ function Campaigns() {
           ))}
           {tot && data.campaigns.length > 0 && (
             <SortableGrid id="ads-manager.stats" className="stats">
-              <Stat label="Ausgaben" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} Impressionen · ${int(tot.clicks)} Klicks`} />
-              <Stat label="Leads im CRM" value={tot.crm_leads} sub={`laut Werbeplattform: ${int(tot.platform_leads)}`} />
-              <Stat label="Kosten pro Lead" value={tot.cpl_cents === null ? '–' : money(tot.cpl_cents)} sub="Ausgaben ÷ Leads im CRM" />
-              <Stat label="ROAS" value={tot.roas === null ? '–' : `${tot.roas.toLocaleString('de-DE', { minimumFractionDigits: 2 })}×`} sub="Umsatz ÷ Ausgaben" />
+              <Stat label="Spend" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} impressions · ${int(tot.clicks)} clicks`} />
+              <Stat label="Leads in CRM" value={tot.crm_leads} sub={`per ad platform: ${int(tot.platform_leads)}`} />
+              <Stat label="Cost per lead" value={tot.cpl_cents === null ? '–' : money(tot.cpl_cents)} sub="Spend ÷ leads in CRM" />
+              <Stat label="ROAS" value={tot.roas === null ? '–' : `${fmtNumber(tot.roas, { minimumFractionDigits: 2 })}×`} sub="Revenue ÷ spend" />
             </SortableGrid>
           )}
           {data && anyConnected && data.campaigns.length === 0 && (
-            <Empty action={<button className="btn" onClick={() => navigate('ads/new')}>Erste Kampagne anlegen</button>}>Noch keine Kampagnen. Lege eine an – sie startet pausiert, nichts wird ausgegeben.</Empty>
+            <Empty action={<button className="btn" onClick={() => navigate('ads/new')}>Create first campaign</button>}>No campaigns yet. Create one: it starts paused, nothing is spent.</Empty>
           )}
           {data && data.campaigns.length > 0 && (
             <div className="table-wrap" data-tour="ads-table">
               <table className="t ads-table">
                 <thead>
                   <tr>
-                    <th>Kampagne</th>
+                    <th>Campaign</th>
                     <th>Status</th>
                     <th className="num">Budget</th>
-                    <th className="num">Ausgaben</th>
-                    <th className="num">Klicks</th>
+                    <th className="num">Spend</th>
+                    <th className="num">Clicks</th>
                     <th className="num">CTR</th>
                     <th className="num">Leads (CRM)</th>
                     <th className="num">CPL</th>
@@ -178,13 +179,13 @@ function Campaigns() {
                       <tr key={r.key}>
                         <td>
                           <PlatformBadge platform={r.platform} /> <strong>{r.name}</strong>
-                          {!r.managed && r.status !== 'ended' && <span className="muted small"> · aus dem Werbekonto</span>}
+                          {!r.managed && r.status !== 'ended' && <span className="muted small"> · from the ad account</span>}
                           {r.last_error && <div className="small" style={{ color: 'var(--red)' }}>{r.last_error}</div>}
                         </td>
                         <td>
                           <StatusBadge status={r.status} />
                         </td>
-                        <td className="num">{r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' ges.' : ' / Tag'}` : '–'}</td>
+                        <td className="num">{r.budget_cents ? `${money(r.budget_cents, r.currency)}${r.budget_type === 'lifetime' ? ' total' : ' / day'}` : '–'}</td>
                         <td className="num">{m ? money(m.spend_cents, m.currency) : '–'}</td>
                         <td className="num">{m ? int(m.clicks) : '–'}</td>
                         <td className="num">{m ? pct(m.ctr) : '–'}</td>
@@ -195,29 +196,29 @@ function Campaigns() {
                           {draft ? (
                             <>
                               <button className="btn small secondary" onClick={() => navigate(`ads/edit/${r.id}`)}>
-                                {r.status === 'error' ? 'Korrigieren' : 'Weiter'}
+                                {r.status === 'error' ? 'Fix' : 'Continue'}
                               </button>
-                              <button className="btn small ghost" onClick={() => confirmAsk(`Entwurf „${r.name}“ löschen?`) && run(() => api.del(`/api/ads/campaigns/${r.id}`), 'Gelöscht')}>
-                                Löschen
+                              <button className="btn small ghost" onClick={() => confirmAsk(`Delete draft "${r.name}"?`) && run(() => api.del(`/api/ads/campaigns/${r.id}`), 'Deleted')}>
+                                Delete
                               </button>
                             </>
                           ) : r.status === 'ended' ? null : (
                             <>
                               {r.status === 'active' ? (
-                                <button className="btn small secondary" onClick={() => run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(ref(r))}/status`, { status: 'paused' }), 'Pausiert')}>
-                                  Pausieren
+                                <button className="btn small secondary" onClick={() => run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(ref(r))}/status`, { status: 'paused' }), 'Paused')}>
+                                  Pause
                                 </button>
                               ) : (
                                 <button className="btn small" onClick={() => setDialog({ kind: 'activate', row: r })}>
-                                  Aktivieren
+                                  Activate
                                 </button>
                               )}
                               <button className="btn small secondary" onClick={() => setDialog({ kind: 'budget', row: r })}>
                                 Budget
                               </button>
                               {r.managed && r.id && (
-                                <button className="btn small ghost" title="Als neuen Entwurf kopieren" onClick={async () => { const c = await run(() => api.post(`/api/ads/campaigns/${r.id}/duplicate`, {}), 'Kopie als Entwurf angelegt'); if (c?.id) navigate(`ads/edit/${c.id}`); }}>
-                                  Duplizieren
+                                <button className="btn small ghost" title="Copy as new draft" onClick={async () => { const c = await run(() => api.post(`/api/ads/campaigns/${r.id}/duplicate`, {}), 'Copy created as draft'); if (c?.id) navigate(`ads/edit/${c.id}`); }}>
+                                  Duplicate
                                 </button>
                               )}
                             </>
@@ -230,7 +231,7 @@ function Campaigns() {
               </table>
             </div>
           )}
-          {data?.campaigns?.length > 0 && !data.attribution && <p className="muted small">Leads im CRM werden über <code>utm_campaign</code> zugeordnet (Modul Attribution).</p>}
+          {data?.campaigns?.length > 0 && !data.attribution && <p className="muted small">Leads in CRM are matched by <code>utm_campaign</code> (Attribution module).</p>}
         </>
       )}
 
@@ -241,7 +242,7 @@ function Campaigns() {
           onDone={async () => {
             const r = dialog.row!;
             setDialog(null);
-            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/status`, { status: 'active', confirm: true }), 'Aktiviert');
+            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/status`, { status: 'active', confirm: true }), 'Activated');
           }}
         />
       )}
@@ -252,18 +253,18 @@ function Campaigns() {
           onDone={async (cents) => {
             const r = dialog.row!;
             setDialog(null);
-            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/budget`, { amount_cents: cents, type: r.budget_type ?? undefined, confirm: true }), 'Budget geändert');
+            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/budget`, { amount_cents: cents, type: r.budget_type ?? undefined, confirm: true }), 'Budget changed');
           }}
         />
       )}
       {dialog?.kind === 'approve' && dialog.approval && (
         <AdsModal
-          title="Freigabe prüfen"
+          title="Review approval"
           onClose={() => setDialog(null)}
           footer={
             <>
               <button className="btn secondary" onClick={() => setDialog(null)}>
-                Abbrechen
+                Cancel
               </button>
               <button
                 className="btn"
@@ -271,10 +272,10 @@ function Campaigns() {
                 onClick={async () => {
                   const a = dialog.approval;
                   setDialog(null);
-                  await run(() => api.post(`/api/ads/approvals/${a.id}/approve`, {}), 'Freigegeben und ausgeführt');
+                  await run(() => api.post(`/api/ads/approvals/${a.id}/approve`, {}), 'Approved and applied');
                 }}
               >
-                Freigeben und ausführen
+                Approve and apply
               </button>
             </>
           }
@@ -283,7 +284,7 @@ function Campaigns() {
             <strong>{dialog.approval.summary}</strong>
           </p>
           <p className="muted">
-            Angefragt über {VIA[dialog.approval.requested_via] ?? 'API'}{dialog.approval.requested_by_name && dialog.approval.requested_by_name !== VIA[dialog.approval.requested_via] ? ` (${dialog.approval.requested_by_name})` : ''}. Mit „Freigeben“ wird es sofort bei {dialog.approval.platform === 'meta' ? 'Meta' : 'Google'} ausgeführt und im Protokoll festgehalten.
+            Requested via {VIA[dialog.approval.requested_via] ?? 'API'}{dialog.approval.requested_by_name && dialog.approval.requested_by_name !== VIA[dialog.approval.requested_via] ? ` (${dialog.approval.requested_by_name})` : ''}. "Approve" applies it on {dialog.approval.platform === 'meta' ? 'Meta' : 'Google'} right away and records it in the log.
           </p>
         </AdsModal>
       )}
@@ -292,27 +293,27 @@ function Campaigns() {
 }
 
 function ActivateDialog({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: () => void }) {
-  const budget = row.budget_cents ? `${money(row.budget_cents, row.currency)} ${row.budget_type === 'lifetime' ? 'insgesamt' : 'pro Tag'}` : 'dem eingestellten Budget';
+  const budget = row.budget_cents ? `${money(row.budget_cents, row.currency)} ${row.budget_type === 'lifetime' ? 'total' : 'per day'}` : 'the set budget';
   return (
     <AdsModal
-      title="Kampagne aktivieren?"
+      title="Activate campaign?"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" data-tour="ads-confirm" onClick={onDone}>
-            Ja, jetzt aktivieren
+            Yes, activate now
           </button>
         </>
       }
     >
       <p>
-        <strong>„{row.name}“</strong> bei {row.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} wird aktiviert.
+        <strong>"{row.name}"</strong> on {row.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} will be activated.
       </p>
       <p>
-        Ab sofort wird <strong>Geld ausgegeben</strong> – bis zu {budget}. Du kannst die Kampagne jederzeit pausieren.
+        From now on, <strong>money is spent</strong>, up to {budget}. You can pause the campaign at any time.
       </p>
     </AdsModal>
   );
@@ -321,31 +322,31 @@ function ActivateDialog({ row, onClose, onDone }: { row: Row; onClose: () => voi
 function BudgetDialog({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: (cents: number) => void }) {
   const [v, setV] = useState(fromCents(row.budget_cents));
   const cents = toCents(v);
-  const unit = row.budget_type === 'lifetime' ? 'insgesamt' : 'pro Tag';
+  const unit = row.budget_type === 'lifetime' ? 'total' : 'per day';
   return (
     <AdsModal
-      title="Budget ändern"
+      title="Change budget"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!cents || cents === row.budget_cents} onClick={() => onDone(cents)}>
-            Budget ändern
+            Change budget
           </button>
         </>
       }
     >
-      <Field label={`Neues Budget (${unit}, €)`} hint={row.budget_cents ? `Bisher: ${money(row.budget_cents, row.currency)} ${unit}` : 'Bisheriges Budget unbekannt – bitte „Aktualisieren“ drücken'}>
+      <Field label={`New budget (${unit}, ${row.currency || 'USD'})`} hint={row.budget_cents ? `Current: ${money(row.budget_cents, row.currency)} ${unit}` : 'Current budget unknown. Click "Refresh".'}>
         <Input inputMode="decimal" value={v} onChange={setV} autoFocus />
       </Field>
       {cents > 0 && row.budget_cents && cents !== row.budget_cents && (
         <p className={cents > row.budget_cents ? '' : 'muted'}>
-          {cents > row.budget_cents ? <Badge tone="yellow">Mehr Ausgaben</Badge> : <Badge tone="green">Weniger Ausgaben</Badge>} „{row.name}“: {money(row.budget_cents, row.currency)} → <strong>{money(cents, row.currency)}</strong> {unit}
+          {cents > row.budget_cents ? <Badge tone="yellow">More spend</Badge> : <Badge tone="green">Less spend</Badge>} "{row.name}": {money(row.budget_cents, row.currency)} → <strong>{money(cents, row.currency)}</strong> {unit}
         </p>
       )}
-      <p className="muted small">Das Tageslimit des Sub-Accounts gilt (Verbindungen). Die Änderung wird sofort bei der Plattform wirksam und im Protokoll festgehalten.</p>
+      <p className="muted small">The sub-account's daily limit applies (Connections). The change takes effect on the platform right away and is recorded in the log.</p>
     </AdsModal>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, currentLocation, dt, euro, money } from '../api';
+import { amount, api, currentLocation, dt, money } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, CodeBox, Empty, Field, Input, PageHead, Select, Spinner, Stat, Tabs, Textarea, act, navigate, useLoad } from '../ui';
 import { AdsAccounts, AdsReport, RangePicker, ymd } from './Ads';
@@ -14,14 +14,14 @@ const { GoogleConversions } = lazyPages(() => import('./AdsConversions'), 'Googl
 export const srcLabel = (v: string | null | undefined) => (v === 'direct' ? '(direkt)' : v === '(none)' ? '(keins)' : v || '(unbekannt)');
 const KIND: Record<string, string> = { visit: 'Besuch', form: 'Formular', booking: 'Termin', chat: 'Chat', purchase: 'Kauf', buy: 'Kauf' };
 const GROUPS: [string, string][] = [
-  ['source', 'Quelle'],
-  ['source_medium', 'Quelle / Medium'],
-  ['campaign', 'Kampagne'],
+  ['source', 'Source'],
+  ['source_medium', 'Source / medium'],
+  ['campaign', 'Campaign'],
   ['funnel', 'Funnel'],
 ];
 const MODELS: [string, string][] = [
-  ['first', 'Erster Kontakt'],
-  ['last', 'Letzter Kontakt'],
+  ['first', 'First touch'],
+  ['last', 'Last touch'],
 ];
 
 export function Attribution({ tab }: { tab?: string }) {
@@ -29,12 +29,12 @@ export function Attribution({ tab }: { tab?: string }) {
   const [range, setRange] = useState({ from: ymd(new Date(Date.now() - 29 * 864e5)), to: ymd(new Date()) });
   return (
     <>
-      <PageHead title="Attribution" sub="Woher Leads, Kunden und Umsatz kommen – erster und letzter Kontaktpunkt, ganz ohne Fremd-Tracking." />
+      <PageHead title="Attribution" sub="Where your leads, customers and revenue come from. First and last touch, with no third-party tracking." />
       <Tabs
         tabs={[
-          ['report', 'Bericht'],
-          ['ads', 'Werbung: CPL & ROAS'],
-          ['settings', 'Tracking & Werbekonten'],
+          ['report', 'Report'],
+          ['ads', 'Ads: CPL & ROAS'],
+          ['settings', 'Tracking & ad accounts'],
         ]}
         value={t}
         onChange={(v) => navigate(`attribution/${v}`)}
@@ -64,21 +64,21 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
   // One series: revenue when there is any, else leads.
   const metric: 'revenue_cents' | 'leads' = tot?.revenue_cents ? 'revenue_cents' : 'leads';
   const max = Math.max(1, ...rows.map((r) => r[metric]));
-  const fmt = (r: any) => (metric === 'revenue_cents' ? money(r.revenue_cents) : `${r.leads} Leads`);
+  const fmt = (r: any) => (metric === 'revenue_cents' ? money(r.revenue_cents) : `${r.leads} leads`);
   return (
     <>
       <RangePicker from={range.from} to={range.to} onChange={setRange}>
         <div style={{ width: 168 }}>
-          <Field label="Gruppieren nach" tour="attribution-group">
+          <Field label="Group by" tour="attribution-group">
             <Select value={group} onChange={setGroup} options={GROUPS} />
           </Field>
         </div>
         <div style={{ width: 150 }}>
-          <Field label="Zuordnung" tour="attribution-model">
+          <Field label="Credit to" tour="attribution-model">
             <Select value={model} onChange={setModel} options={MODELS} />
           </Field>
         </div>
-        <a className="btn secondary attr-export" data-tour="attribution-csv" title="Tabelle als CSV herunterladen" href={`/api/attribution/report.csv?${qs}&locationId=${encodeURIComponent(currentLocation())}`}>
+        <a className="btn secondary attr-export" data-tour="attribution-csv" title="Download table as CSV" href={`/api/attribution/report.csv?${qs}&locationId=${encodeURIComponent(currentLocation())}`}>
           <Icon name="download" /> CSV
         </a>
       </RangePicker>
@@ -88,10 +88,10 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
       ) : (
         <>
           <SortableGrid id="attribution.stats" className="stats">
-            <Stat label="Neue Leads" value={tot?.leads ?? 0} sub="Kontakte, die im Zeitraum dazukamen" />
-            <Stat label="Gewonnene Deals" value={tot?.deals_won ?? 0} sub={`Deal-Wert ${euro(tot?.deal_value ?? 0)}`} />
-            <Stat label="Zahlende Kunden" value={tot?.customers ?? 0} sub="mit bezahlter Rechnung" />
-            <Stat label="Umsatz" value={money(tot?.revenue_cents ?? 0)} sub="bezahlte Rechnungen inkl. Stripe" />
+            <Stat label="New leads" value={tot?.leads ?? 0} sub="Contacts added in this period" />
+            <Stat label="Won deals" value={tot?.deals_won ?? 0} sub={`Deal value ${amount(tot?.deal_value ?? 0, 'USD')}`} />
+            <Stat label="Paying customers" value={tot?.customers ?? 0} sub="With a paid invoice" />
+            <Stat label="Revenue" value={money(tot?.revenue_cents ?? 0)} sub="Paid invoices, Stripe included" />
           </SortableGrid>
           {rows.length ? (
             <div className="table-wrap">
@@ -101,10 +101,10 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
                     <th>{GROUPS.find((g) => g[0] === group)?.[1]}</th>
                     <th className="num">Leads</th>
                     <th className="num">Deals</th>
-                    <th className="num">Deal-Wert</th>
-                    <th className="num">Kunden</th>
-                    <th className="num">Umsatz</th>
-                    <th style={{ width: '24%' }}>{metric === 'revenue_cents' ? 'Anteil am Umsatz' : 'Anteil an Leads'}</th>
+                    <th className="num">Deal value</th>
+                    <th className="num">Customers</th>
+                    <th className="num">Revenue</th>
+                    <th style={{ width: '24%' }}>{metric === 'revenue_cents' ? 'Share of revenue' : 'Share of leads'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -117,13 +117,13 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
                         </td>
                         <td className="num">{r.leads}</td>
                         <td className="num">{r.deals_won}</td>
-                        <td className="num">{euro(r.deal_value)}</td>
+                        <td className="num">{amount(r.deal_value, 'USD')}</td>
                         <td className="num">{r.customers}</td>
                         <td className="num">{money(r.revenue_cents)}</td>
                         <td>
-                          <div className="hbar" title={`${r.label}: ${fmt(r)} (${share} %)`}>
+                          <div className="hbar" title={`${r.label}: ${fmt(r)} (${share}%)`}>
                             <i style={{ width: `${(r[metric] / max) * 100}%` }} />
-                            <span>{share} %</span>
+                            <span>{share}%</span>
                           </div>
                         </td>
                       </tr>
@@ -133,10 +133,10 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
               </table>
             </div>
           ) : (
-            <Empty>Im Zeitraum gibt es noch keine Leads oder Umsätze.</Empty>
+            <Empty>No leads or revenue in this period yet.</Empty>
           )}
           <p className="muted small">
-            „Erster Kontakt“ rechnet jeden Lead der Quelle zu, über die er zum ersten Mal kam; „Letzter Kontakt“ der letzten Quelle vor dem Abschluss (direkte Aufrufe zählen dabei nicht). Deals zählen nach dem Datum, an dem sie gewonnen wurden, Umsatz nach dem Zahlungsdatum.
+            "First touch" credits each lead to the source it first came from. "Last touch" credits the last source before the sale (direct visits do not count). Deals count by the date they were won, revenue by the payment date.
           </p>
         </>
       )}
@@ -152,49 +152,49 @@ function TrackingSettings() {
   }, [s.data]);
   if (!f) return <Spinner />;
   const save = async () => {
-    const r = await act(() => api.put('/api/attribution/settings', { enabled: f.enabled, cookie: f.cookie, cookie_days: Number(f.cookie_days), banner: f.banner, banner_text: f.banner_text }), 'Gespeichert');
+    const r = await act(() => api.put('/api/attribution/settings', { enabled: f.enabled, cookie: f.cookie, cookie_days: Number(f.cookie_days), banner: f.banner, banner_text: f.banner_text }), 'Saved');
     if (r) s.setData({ ...s.data, ...r });
   };
   return (
     <div className="card" data-tour="attribution-tracking">
       <h2>Tracking</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        Funnels, Websites und Kauflinks erfassen UTM-Parameter, gclid/fbclid, Verweis-Seite und Einstiegsseite selbst – auf deinem Server, ohne Google Analytics oder Meta-Pixel. Formulare, Termine, Chat und Käufe übernehmen die Herkunft in den Kontakt.
+        Funnels, websites and payment links capture UTM parameters, gclid/fbclid, the referring page and the landing page on their own, on your server, without Google Analytics or the Meta pixel. Forms, appointments, chat and purchases carry the source into the contact.
       </p>
-      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Herkunft erfassen" />
+      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Track where leads come from" />
       <div className="grid2">
-        <Field label="Besucher-Cookie" hint="Ohne Cookie zählt nur der Seitenaufruf, auf dem das Formular abgeschickt wird.">
+        <Field label="Visitor cookie" hint="Without a cookie, only the page view where the form is sent counts.">
           <Select
             value={f.cookie}
             onChange={(v) => setF({ ...f, cookie: v })}
             options={[
-              ['consent', 'Nur mit Einwilligung (empfohlen)'],
-              ['always', 'Immer – nur mit eigener Rechtsgrundlage'],
-              ['never', 'Nie'],
+              ['consent', 'Only with consent (recommended)'],
+              ['always', 'Always (only with your own legal basis)'],
+              ['never', 'Never'],
             ]}
           />
         </Field>
-        <Field label="Cookie-Laufzeit (Tage)">
+        <Field label="Cookie lifetime (days)">
           <Input type="number" min={1} max={730} value={f.cookie_days} onChange={(v) => setF({ ...f, cookie_days: v })} />
         </Field>
       </div>
-      <Check checked={f.banner} onChange={(v) => setF({ ...f, banner: v })} label="Eigenen kleinen Hinweis mit „Einverstanden / Nein“ auf Funnel-Seiten zeigen (nur bei „Nur mit Einwilligung“)" />
+      <Check checked={f.banner} onChange={(v) => setF({ ...f, banner: v })} label='Show a small notice with "Accept / No" on funnel pages (only with "Only with consent")' />
       {f.banner && (
-        <Field label="Text des Hinweises">
+        <Field label="Notice text">
           <Textarea value={f.banner_text} onChange={(v) => setF({ ...f, banner_text: v })} />
         </Field>
       )}
       <p>
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
       </p>
       <hr />
-      <h3>Andere Websites (WordPress & Co.)</h3>
-      <p className="muted small">Dieses Skript erfasst die Herkunft auch dort und gibt sie an eingebettete Formulare, Termin-Buchungen, Kauflinks und den Live-Chat weiter:</p>
+      <h3>Other websites (WordPress and others)</h3>
+      <p className="muted small">This script tracks the source there too and passes it to embedded forms, appointment booking, payment links and live chat:</p>
       <CodeBox text={s.data.snippet} />
       <p className="muted small">
-        Einwilligung: Dein Cookie-Banner setzt <code>window.pghlConsent = true</code> (oder ruft <code>pghl.consent(true)</code> auf) bzw. das Cookie <code>pghl_consent=1</code>; <code>false</code>/<code>0</code> heißt Nein. Global Privacy Control des Browsers gilt als Nein. Auf Funnel-Seiten setzt der Link <code>/pghl-consent?v=1</code> (bzw. <code>?v=0</code>) die Wahl.
+        Consent: your cookie banner sets <code>window.pghlConsent = true</code> (or calls <code>pghl.consent(true)</code>) or the cookie <code>pghl_consent=1</code>. <code>false</code>/<code>0</code> means no. The browser's Global Privacy Control counts as no. On funnel pages the link <code>/pghl-consent?v=1</code> (or <code>?v=0</code>) sets the choice.
       </p>
     </div>
   );

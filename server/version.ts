@@ -31,3 +31,12 @@ export function sourceHref(env: NodeJS.ProcessEnv = process.env): string | null 
   const commit = String(env.GIT_COMMIT ?? '').trim();
   return /^[0-9a-f]{7,40}$/i.test(commit) ? `${url}/tree/${commit}` : url;
 }
+
+/**
+ * WAR_ROOM_URL: the agency's War Room, a separate private app (rodi-platform). Only this link lives here, never its
+ * code, so the War Room stays out of this AGPL repo. Null when unset or not https.
+ */
+export function warRoomHref(env: NodeJS.ProcessEnv = process.env): string | null {
+  const url = String(env.WAR_ROOM_URL ?? '').trim();
+  return /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
+}

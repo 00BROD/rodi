@@ -6,14 +6,15 @@ import { LeadFormModal } from './AdsAudiences';
 import { CTAS, GOALS, PLATFORM_FULL, emptySpec, fromCents, toCents, type Platform, type Review, type Spec } from './AdsKit';
 import { GenImageButton } from './GenMediaKit';
 import { MoreFields } from '../areas/fields';
+import { productName } from '../i18n';
 
 /**
  * The campaign builder: goal → budget → audience → ad → review. Nothing reaches Meta or Google before the last step,
  * and even then the campaign is created paused (the server binds the publish to exactly the reviewed version).
  */
 
-const STEPS = ['Ziel', 'Budget & Zeitraum', 'Zielgruppe', 'Anzeige', 'Prüfen & anlegen'];
-const LANGS: [string, string][] = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['es', 'Spanisch'], ['it', 'Italienisch'], ['nl', 'Niederländisch'], ['pl', 'Polnisch'], ['tr', 'Türkisch']];
+const STEPS = ['Goal', 'Budget & dates', 'Audience', 'Ad', 'Review & create'];
+const LANGS: [string, string][] = [['de', 'German'], ['en', 'English'], ['fr', 'French'], ['es', 'Spanish'], ['it', 'Italian'], ['nl', 'Dutch'], ['pl', 'Polish'], ['tr', 'Turkish']];
 const COUNTRY_HINTS = ['DE', 'AT', 'CH', 'NL', 'FR', 'IT', 'ES', 'PL', 'GB', 'US'];
 
 type Overview = {
@@ -49,7 +50,7 @@ export function AdsWizard({ draftId }: { draftId?: string }) {
 
   const save = async (): Promise<string | undefined> => {
     if (!spec.name.trim()) {
-      await act(() => Promise.reject(new Error('Bitte der Kampagne einen Namen geben')));
+      await act(() => Promise.reject(new Error('Give the campaign a name')));
       return undefined;
     }
     const r = id ? await act(() => api.patch(`/api/ads/campaigns/${id}`, { spec })) : await act(() => api.post('/api/ads/campaigns', { spec }));
@@ -67,7 +68,7 @@ export function AdsWizard({ draftId }: { draftId?: string }) {
     setBusy(true);
     const cid = await save();
     if (cid) {
-      const r = await act(() => api.post(`/api/ads/campaigns/${cid}/publish`, { review_hash: rv.hash }), 'Pausiert angelegt – es wird nichts ausgegeben, bis du aktivierst');
+      const r = await act(() => api.post(`/api/ads/campaigns/${cid}/publish`, { review_hash: rv.hash }), 'Created paused. Nothing is spent until you activate it.');
       if (r) {
         navigate('ads');
         return;
@@ -82,12 +83,12 @@ export function AdsWizard({ draftId }: { draftId?: string }) {
 
   return (
     <div className="ads ads-wizard">
-      <PageHead title={id ? 'Kampagne bearbeiten' : 'Neue Kampagne'} sub="Alles wird pausiert angelegt – bei Meta und Google fließt erst Geld, wenn du die Kampagne aktivierst.">
+      <PageHead title={id ? 'Edit campaign' : 'New campaign'} sub="Everything is created paused. Meta and Google spend no money until you activate the campaign.">
         <button className="btn secondary" onClick={() => navigate('ads')}>
-          Abbrechen
+          Cancel
         </button>
       </PageHead>
-      <ol className="ads-steps" aria-label="Schritte" data-tour="ads-steps">
+      <ol className="ads-steps" aria-label="Steps" data-tour="ads-steps">
         {STEPS.map((s, i) => (
           <li key={s} className={i === step ? 'on' : i < step ? 'done' : ''}>
             <button type="button" onClick={() => setStep(i)}>
@@ -99,30 +100,30 @@ export function AdsWizard({ draftId }: { draftId?: string }) {
 
       {ov && !ov.connected[spec.platform] && (
         <div className="card ads-warn">
-          {PLATFORM_FULL[spec.platform]} ist noch nicht verbunden. Du kannst den Entwurf vorbereiten, anlegen geht erst nach dem <Link to="ads/connections">Verbinden</Link>.
+          {PLATFORM_FULL[spec.platform]} is not connected yet. You can prepare the draft, but you can create it only after you <Link to="ads/connections">connect</Link>.
         </div>
       )}
 
       {step === 0 && <StepGoal spec={spec} setSpec={setSpec} set={set} ov={ov} />}
-      {step === 1 && <StepBudget spec={spec} set={set} ov={ov} currency={account?.currency ?? 'EUR'} />}
+      {step === 1 && <StepBudget spec={spec} set={set} ov={ov} currency={account?.currency ?? 'USD'} />}
       {step === 2 && <StepAudience spec={spec} setAud={setAud} />}
       {step === 3 && <StepCreative spec={spec} set={set} setCre={setCre} ov={ov} />}
       {step === 4 && <StepReview review={review.data} loading={review.loading} error={review.error} />}
 
       <div className="ads-nav">
         <button className="btn secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>
-          Zurück
+          Back
         </button>
-        <button className="btn secondary" disabled={busy} onClick={async () => (await save()) && act(() => Promise.resolve(), 'Entwurf gespeichert')}>
-          Entwurf speichern
+        <button className="btn secondary" disabled={busy} onClick={async () => (await save()) && act(() => Promise.resolve(), 'Draft saved')}>
+          Save draft
         </button>
         {step < STEPS.length - 1 ? (
           <button className="btn" onClick={() => setStep(step + 1)}>
-            Weiter
+            Next
           </button>
         ) : (
-          <button className="btn" data-tour="ads-publish" disabled={busy || !review.data?.ready} onClick={publish} title={review.data?.ready ? '' : 'Erst die Fehler oben beheben'}>
-            {busy ? 'Legt an …' : 'Pausiert anlegen'}
+          <button className="btn" data-tour="ads-publish" disabled={busy || !review.data?.ready} onClick={publish} title={review.data?.ready ? '' : 'Fix the errors above first'}>
+            {busy ? 'Creating…' : 'Create paused'}
           </button>
         )}
       </div>
@@ -140,9 +141,9 @@ function StepGoal({ spec, setSpec, set, ov }: { spec: Spec; setSpec: (f: (s: Spe
   const kinds: [string, string][] =
     spec.platform === 'meta'
       ? spec.goal === 'leads'
-        ? [['lead_form', 'Sofortformular (Lead-Anzeige) – Formular direkt in Facebook/Instagram'], ['website', 'Link zur Website (Pixel nötig)']]
-        : [['website', 'Anzeige mit Link zur Website']]
-      : [['search', 'Suchnetzwerk – Responsive Suchanzeige mit Keywords'], ['pmax', 'Performance Max – Google verteilt auf alle Kanäle']];
+        ? [['lead_form', 'Instant form (lead ad): form right inside Facebook/Instagram'], ['website', 'Link to website (needs a pixel)']]
+        : [['website', 'Ad with a link to your website']]
+      : [['search', 'Search network: responsive search ad with keywords'], ['pmax', 'Performance Max: Google spreads it across all channels']];
   return (
     <div className="card" data-tour="ads-step-goal">
       <div className="ads-plat">
@@ -152,13 +153,13 @@ function StepGoal({ spec, setSpec, set, ov }: { spec: Spec; setSpec: (f: (s: Spe
           return (
             <button key={p} type="button" className={`ads-opt${spec.platform === p ? ' on' : ''}`} onClick={() => pick(p)}>
               <strong>{PLATFORM_FULL[p]}</strong>
-              <small className="muted">{connected ? `Verbunden: ${acc?.name || acc?.id}` : 'Nicht verbunden'}</small>
+              <small className="muted">{connected ? `Connected: ${acc?.name || acc?.id}` : 'Not connected'}</small>
             </button>
           );
         })}
       </div>
-      <Field label="Name der Kampagne" hint="Erscheint in den Berichten und als utm_campaign.">
-        <Input value={spec.name} onChange={(v) => set({ name: v })} placeholder="z. B. Sommer-Aktion Yoga" maxLength={120} />
+      <Field label="Campaign name" hint="Shown in reports and as utm_campaign.">
+        <Input value={spec.name} onChange={(v) => set({ name: v })} placeholder="e.g. Spring brake special" maxLength={120} />
       </Field>
       <div className="ads-goals">
         {GOALS.map(([k, label, hint]) => {
@@ -166,17 +167,17 @@ function StepGoal({ spec, setSpec, set, ov }: { spec: Spec; setSpec: (f: (s: Spe
           return (
             <button key={k} type="button" disabled={off} className={`ads-opt${spec.goal === k ? ' on' : ''}`} onClick={() => set({ goal: k, kind: spec.platform === 'meta' ? (k === 'leads' ? 'lead_form' : 'website') : spec.kind })}>
               <strong>{label}</strong>
-              <small className="muted">{off ? 'Nur bei Meta' : hint}</small>
+              <small className="muted">{off ? 'Meta only' : hint}</small>
             </button>
           );
         })}
       </div>
-      <Field label="Art der Anzeige">
+      <Field label="Ad type">
         <Select value={spec.kind} onChange={(v) => set({ kind: v })} options={kinds} />
       </Field>
       {spec.platform === 'meta' && (spec.goal === 'conversions' || (spec.goal === 'leads' && spec.kind === 'website')) && (
-        <Field label="Ereignis, auf das optimiert wird" hint={ov?.meta.pixel_id ? `Pixel ${ov.meta.pixel_id}` : 'Dafür braucht es ein Meta-Pixel (Verbindungen).'}>
-          <Select value={spec.conversion_event ?? (spec.goal === 'leads' ? 'LEAD' : 'PURCHASE')} onChange={(v) => set({ conversion_event: v })} options={[['PURCHASE', 'Kauf'], ['LEAD', 'Lead'], ['COMPLETE_REGISTRATION', 'Registrierung'], ['ADD_TO_CART', 'In den Warenkorb'], ['INITIATE_CHECKOUT', 'Kasse gestartet'], ['SCHEDULE', 'Termin'], ['CONTACT', 'Kontakt']]} />
+        <Field label="Event to optimize for" hint={ov?.meta.pixel_id ? `Pixel ${ov.meta.pixel_id}` : 'This needs a Meta pixel (Connections).'}>
+          <Select value={spec.conversion_event ?? (spec.goal === 'leads' ? 'LEAD' : 'PURCHASE')} onChange={(v) => set({ conversion_event: v })} options={[['PURCHASE', 'Purchase'], ['LEAD', 'Lead'], ['COMPLETE_REGISTRATION', 'Registration'], ['ADD_TO_CART', 'Add to cart'], ['INITIATE_CHECKOUT', 'Checkout started'], ['SCHEDULE', 'Appointment'], ['CONTACT', 'Contact']]} />
         </Field>
       )}
     </div>
@@ -193,20 +194,20 @@ function StepBudget({ spec, set, ov, currency }: { spec: Spec; set: (p: Partial<
     <div className="card" data-tour="ads-budget">
       <div className="grid2">
         <Field label="Budget">
-          <Select value={spec.budget.type} onChange={(v) => set({ budget: { ...spec.budget, type: v as 'daily' | 'lifetime' } })} options={[['daily', 'Tagesbudget'], ['lifetime', 'Gesamtbudget (mit Enddatum)']]} />
+          <Select value={spec.budget.type} onChange={(v) => set({ budget: { ...spec.budget, type: v as 'daily' | 'lifetime' } })} options={[['daily', 'Daily budget'], ['lifetime', 'Lifetime budget (with end date)']]} />
         </Field>
-        <Field label={`Betrag (${currency})`} hint={limit ? `Tageslimit dieses Sub-Accounts: ${money(limit)} – änderbar unter Verbindungen.` : undefined}>
+        <Field label={`Amount (${currency})`} hint={limit ? `Daily limit for this sub-account: ${money(limit)}. Change it under Connections.` : undefined}>
           <Input inputMode="decimal" value={amount} onChange={(v) => (setAmount(v), set({ budget: { ...spec.budget, amount_cents: toCents(v) } }))} placeholder="20" />
         </Field>
-        <Field label="Start (optional)" hint="Leer = sobald du die Kampagne aktivierst.">
+        <Field label="Start (optional)" hint="Empty = as soon as you activate the campaign.">
           <Input type="date" value={spec.schedule.start ?? ''} onChange={(v) => set({ schedule: { ...spec.schedule, start: v || undefined } })} />
         </Field>
-        <Field label={spec.budget.type === 'lifetime' ? 'Ende (nötig)' : 'Ende (optional)'}>
+        <Field label={spec.budget.type === 'lifetime' ? 'End (required)' : 'End (optional)'}>
           <Input type="date" value={spec.schedule.end ?? ''} onChange={(v) => set({ schedule: { ...spec.schedule, end: v || undefined } })} />
         </Field>
       </div>
-      {spec.platform === 'google' && spec.budget.type === 'lifetime' && <p className="muted small">Google kennt nur Tagesbudgets: das Gesamtbudget wird auf die Tage bis zum Ende verteilt.</p>}
-      {spec.budget.amount_cents > 0 && spec.budget.type === 'daily' && <p className="muted small">Das sind etwa {money(spec.budget.amount_cents * 30)} im Monat, wenn die Kampagne durchgehend läuft.</p>}
+      {spec.platform === 'google' && spec.budget.type === 'lifetime' && <p className="muted small">Google only has daily budgets: the lifetime budget is spread over the days until the end date.</p>}
+      {spec.budget.amount_cents > 0 && spec.budget.type === 'daily' && <p className="muted small">That is about {money(spec.budget.amount_cents * 30)} per month if the campaign runs the whole time.</p>}
     </div>
   );
 }
@@ -247,7 +248,7 @@ const Chips = ({ items, onRemove }: { items: { label: string; key: string }[]; o
     {items.map((i) => (
       <span key={i.key} className="tag">
         {i.label}
-        <button type="button" onClick={() => onRemove(i.key)} aria-label={`${i.label} entfernen`}>
+        <button type="button" onClick={() => onRemove(i.key)} aria-label={`Remove ${i.label}`}>
           ×
         </button>
       </span>
@@ -268,22 +269,22 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
   };
   const AudienceList = (
     <>
-      <h3>Eigene Zielgruppen</h3>
+      <h3>Your audiences</h3>
       {mine.length === 0 ? (
         <p className="muted small">
-          Noch keine. Unter <Link to="ads/audiences">Zielgruppen</Link> machst du aus einer Smart List eine Kundenliste{spec.platform === 'meta' ? ' (und daraus Lookalikes)' : ''}.
+          None yet. Under <Link to="ads/audiences">Audiences</Link> you can turn a smart list into a customer list{spec.platform === 'meta' ? ' (and lookalikes from it)' : ''}.
         </p>
       ) : (
         <div className="grid2">
           <div>
-            <small className="muted">Ansprechen</small>
+            <small className="muted">Target</small>
             {mine.map((x) => (
               <Check key={x.id} checked={(a.audience_ids ?? []).includes(x.id)} onChange={() => toggle('audience_ids', x.id)} label={`${x.name}${x.kind === 'lookalike' ? ' (Lookalike)' : ''}`} />
             ))}
           </div>
           {spec.platform === 'meta' && (
             <div>
-              <small className="muted">Ausschließen</small>
+              <small className="muted">Exclude</small>
               {mine.map((x) => (
                 <Check key={x.id} checked={(a.exclude_audience_ids ?? []).includes(x.id)} onChange={() => toggle('exclude_audience_ids', x.id)} label={x.name} />
               ))}
@@ -296,29 +297,29 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
   if (spec.platform === 'meta') {
     return (
       <div className="card" data-tour="ads-audience">
-        <h3>Wo?</h3>
-        <Field label="Länder" hint="Zweistellige Codes, z. B. DE, AT, CH">
-          <TagInput value={a.countries ?? []} onChange={(v) => setAud({ countries: v.map((x) => x.toUpperCase().slice(0, 2)) })} suggestions={COUNTRY_HINTS} placeholder="Land + Enter" />
+        <h3>Where?</h3>
+        <Field label="Countries" hint="Two letter codes, e.g. US, CA">
+          <TagInput value={a.countries ?? []} onChange={(v) => setAud({ countries: v.map((x) => x.toUpperCase().slice(0, 2)) })} suggestions={COUNTRY_HINTS} placeholder="Country + Enter" />
         </Field>
-        <Field label="Oder genauer: Stadt, Region, PLZ">
-          <Search<any> url={(q) => `/api/ads/targeting/locations?platform=meta&q=${encodeURIComponent(q)}`} placeholder="Stadt oder PLZ suchen …" render={(x) => `${x.name} (${x.type})`} onPick={(x) => setAud({ locations: [...(a.locations ?? []).filter((l) => l.key !== x.key), { ...x, radius: x.type === 'city' ? 25 : undefined }] })} />
+        <Field label="Or narrower: city, region, ZIP code">
+          <Search<any> url={(q) => `/api/ads/targeting/locations?platform=meta&q=${encodeURIComponent(q)}`} placeholder="Search city or ZIP code…" render={(x) => `${x.name} (${x.type})`} onPick={(x) => setAud({ locations: [...(a.locations ?? []).filter((l) => l.key !== x.key), { ...x, radius: x.type === 'city' ? 25 : undefined }] })} />
         </Field>
         <Chips items={(a.locations ?? []).map((l) => ({ key: l.key, label: l.radius ? `${l.name} +${l.radius} km` : l.name }))} onRemove={(k) => setAud({ locations: (a.locations ?? []).filter((l) => l.key !== k) })} />
-        <h3>Wer?</h3>
+        <h3>Who?</h3>
         <div className="grid3">
-          <Field label="Alter von">
+          <Field label="Age from">
             <Select value={String(a.age_min ?? 18)} onChange={(v) => setAud({ age_min: Number(v) })} options={Array.from({ length: 48 }, (_, i) => String(18 + i))} />
           </Field>
-          <Field label="bis">
+          <Field label="to">
             <Select value={String(a.age_max ?? 65)} onChange={(v) => setAud({ age_max: Number(v) })} options={Array.from({ length: 48 }, (_, i) => String(18 + i))} />
           </Field>
-          <Field label="Geschlecht">
-            <Select value={a.genders?.length === 1 ? a.genders[0] : ''} onChange={(v) => setAud({ genders: v ? [v] : [] })} options={[['', 'Alle'], ['female', 'Frauen'], ['male', 'Männer']]} />
+          <Field label="Gender">
+            <Select value={a.genders?.length === 1 ? a.genders[0] : ''} onChange={(v) => setAud({ genders: v ? [v] : [] })} options={[['', 'All'], ['female', 'Women'], ['male', 'Men']]} />
           </Field>
         </div>
-        <MoreFields id="ads-audience-meta" label="Interessen & eigene Zielgruppen" values={[a.interests, a.audience_ids, a.exclude_audience_ids]}>
-          <Field label="Interessen (optional)">
-            <Search<any> url={(q) => `/api/ads/targeting/interests?q=${encodeURIComponent(q)}`} placeholder="Interesse suchen, z. B. Yoga …" render={(x) => `${x.name}${x.path ? ` – ${x.path}` : ''}`} onPick={(x) => setAud({ interests: [...(a.interests ?? []).filter((i) => i.id !== x.id), { id: x.id, name: x.name }] })} />
+        <MoreFields id="ads-audience-meta" label="Interests & your audiences" values={[a.interests, a.audience_ids, a.exclude_audience_ids]}>
+          <Field label="Interests (optional)">
+            <Search<any> url={(q) => `/api/ads/targeting/interests?q=${encodeURIComponent(q)}`} placeholder="Search interests, e.g. cars…" render={(x) => `${x.name}${x.path ? ` (${x.path})` : ''}`} onPick={(x) => setAud({ interests: [...(a.interests ?? []).filter((i) => i.id !== x.id), { id: x.id, name: x.name }] })} />
           </Field>
           <Chips items={(a.interests ?? []).map((i) => ({ key: i.id, label: i.name }))} onRemove={(k) => setAud({ interests: (a.interests ?? []).filter((i) => i.id !== k) })} />
           {AudienceList}
@@ -328,9 +329,9 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
   }
   return (
     <div className="card" data-tour="ads-audience">
-      <h3>Wo & in welcher Sprache?</h3>
-      <Field label="Zielgebiete">
-        <Search<any> url={(q) => `/api/ads/targeting/locations?platform=google&q=${encodeURIComponent(q)}`} placeholder="Land, Region oder Stadt suchen …" render={(x) => x.name} onPick={(x) => setAud({ locations: [...(a.locations ?? []).filter((l) => l.key !== x.key), x] })} />
+      <h3>Where and in which language?</h3>
+      <Field label="Locations">
+        <Search<any> url={(q) => `/api/ads/targeting/locations?platform=google&q=${encodeURIComponent(q)}`} placeholder="Search country, region or city…" render={(x) => x.name} onPick={(x) => setAud({ locations: [...(a.locations ?? []).filter((l) => l.key !== x.key), x] })} />
       </Field>
       <Chips items={(a.locations ?? []).map((l) => ({ key: l.key, label: l.name }))} onRemove={(k) => setAud({ locations: (a.locations ?? []).filter((l) => l.key !== k) })} />
       <div className="ads-langs">
@@ -341,7 +342,7 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
       {spec.kind === 'search' && (
         <>
           <h3>Keywords</h3>
-          <Field label="Suchbegriffe, einer pro Zeile" hint={'Ohne Zeichen oder in "Anführungszeichen" = Wortgruppe · [eckige Klammern] = genau · +Plus = weitgehend passend'}>
+          <Field label="Search terms, one per line" hint={'No marks or in "quotes" = phrase match · [square brackets] = exact match · +plus = broad match'}>
             <Textarea
               rows={6}
               value={kwRaw}
@@ -355,15 +356,15 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
                     .map((l) => (l.startsWith('[') ? { text: l.replace(/^\[|\]$/g, ''), match: 'EXACT' } : l.startsWith('+') ? { text: l.slice(1), match: 'BROAD' } : { text: l.replace(/^"|"$/g, ''), match: 'PHRASE' })),
                 })
               )}
-              placeholder={'yoga köln\n[yogakurs anfänger]'}
+              placeholder={'brake repair oakland\n[oil change near me]'}
             />
           </Field>
         </>
       )}
       <MoreFields id="ads-audience-google" values={[a.negative_keywords, a.audience_ids]}>
         {spec.kind === 'search' && (
-          <Field label="Ausschließende Suchbegriffe, einer pro Zeile">
-            <Textarea rows={3} value={negRaw} onChange={(v) => (setNegRaw(v), setAud({ negative_keywords: v.split('\n').map((l) => l.trim()).filter(Boolean) }))} placeholder={'kostenlos\njobs'} />
+          <Field label="Negative search terms, one per line">
+            <Textarea rows={3} value={negRaw} onChange={(v) => (setNegRaw(v), setAud({ negative_keywords: v.split('\n').map((l) => l.trim()).filter(Boolean) }))} placeholder={'free\njobs'} />
           </Field>
         )}
         {AudienceList}
@@ -385,7 +386,7 @@ function ListEditor({ label, hint, values, onChange, max, perItem, min }: { labe
             <Input value={v} onChange={(x) => upd(i, x)} />
             <Counter value={v} max={perItem} />
             {rows.length > min && (
-              <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
+              <button type="button" className="icon-btn" aria-label="Remove" onClick={() => onChange(rows.filter((_, j) => j !== i))}>
                 ✕
               </button>
             )}
@@ -393,7 +394,7 @@ function ListEditor({ label, hint, values, onChange, max, perItem, min }: { labe
         ))}
         {rows.length < max && (
           <button type="button" className="btn small secondary" onClick={() => onChange([...rows, ''])}>
-            + weitere
+            + Add another
           </button>
         )}
       </div>
@@ -425,34 +426,34 @@ function StepCreative({ spec, set, setCre, ov }: { spec: Spec; set: (p: Partial<
   return (
     <div data-tour="ads-creative">
       <div className="card">
-        <h3>Ziel-Link</h3>
+        <h3>Landing page</h3>
         <div className="grid2">
-          <Field label="Funnel / Website von HyperLevel">
-            <Select value={c.link?.funnel_id ?? ''} onChange={(v) => setCre({ link: { funnel_id: v || undefined, url: v ? undefined : c.link?.url } })} placeholder="– keiner (eigene Adresse) –" options={(funnels.data ?? []).map((f) => [f.id, f.name] as [string, string])} />
+          <Field label={`Funnel or website in ${productName()}`}>
+            <Select value={c.link?.funnel_id ?? ''} onChange={(v) => setCre({ link: { funnel_id: v || undefined, url: v ? undefined : c.link?.url } })} placeholder="None (your own URL)" options={(funnels.data ?? []).map((f) => [f.id, f.name] as [string, string])} />
           </Field>
           {c.link?.funnel_id ? (
-            <Field label="Seite">
-              <Select value={c.link?.page_id ?? ''} onChange={(v) => setCre({ link: { ...c.link, page_id: v || undefined } })} placeholder="Startseite" options={(funnel.data?.pages ?? []).map((p: any) => [p.id, p.name] as [string, string])} />
+            <Field label="Page">
+              <Select value={c.link?.page_id ?? ''} onChange={(v) => setCre({ link: { ...c.link, page_id: v || undefined } })} placeholder="Home page" options={(funnel.data?.pages ?? []).map((p: any) => [p.id, p.name] as [string, string])} />
             </Field>
           ) : (
-            <Field label="Eigene Adresse" hint="Beginnt mit https://">
+            <Field label="Your own URL" hint="Starts with https://">
               <Input value={c.link?.url ?? ''} onChange={(v) => setCre({ link: { url: v || undefined } })} placeholder="https://" />
             </Field>
           )}
         </div>
         <MoreFields id="ads-link" values={[c.utm === false]}>
-          <Check checked={c.utm !== false} onChange={(v) => setCre({ utm: v })} label="UTM-Parameter automatisch anhängen (so ordnet HyperLevel Leads und Umsatz der Kampagne zu)" />
+          <Check checked={c.utm !== false} onChange={(v) => setCre({ utm: v })} label={`Add UTM parameters automatically (this is how ${productName()} matches leads and revenue to the campaign)`} />
         </MoreFields>
       </div>
 
       {usesMedia && (
         <div className="card">
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>{meta ? 'Bild oder Video' : 'Bilder'}</h3>
+            <h3 style={{ margin: 0 }}>{meta ? 'Image or video' : 'Images'}</h3>
             <GenImageButton aspect={meta ? '1:1' : '16:9'} onPick={(u) => (uploads.reload(), setCre({ media: meta ? [{ upload_id: u.id }] : [...picked, { upload_id: u.id, role: 'marketing' }] }))} />
           </div>
           {media.length === 0 ? (
-            <Empty>Die Mediathek ist leer. Lade Bilder in einem Funnel hoch oder erzeuge eines mit dem KI-Studio.</Empty>
+            <Empty>The media library is empty. Upload images in a funnel or create one with the AI studio.</Empty>
           ) : (
             <div className="ads-media">
               {media.map((u) => (
@@ -466,28 +467,28 @@ function StepCreative({ spec, set, setCre, ov }: { spec: Spec; set: (p: Partial<
             picked.map((m) => (
               <div key={m.upload_id} className="ads-role">
                 <span className="small">{media.find((x) => x.id === m.upload_id)?.name ?? m.upload_id}</span>
-                <Select value={m.role ?? 'marketing'} onChange={(v) => setCre({ media: picked.map((x) => (x.upload_id === m.upload_id ? { ...x, role: v } : x)) })} options={[['marketing', 'Querformat 1,91:1'], ['square', 'Quadrat 1:1'], ['logo', 'Logo 1:1']]} />
+                <Select value={m.role ?? 'marketing'} onChange={(v) => setCre({ media: picked.map((x) => (x.upload_id === m.upload_id ? { ...x, role: v } : x)) })} options={[['marketing', 'Landscape 1.91:1'], ['square', 'Square 1:1'], ['logo', 'Logo 1:1']]} />
               </div>
             ))}
-          {meta && media.some((u) => /^video\//.test(u.mime)) && <p className="muted small">Bei einem Video wähle zusätzlich ein Bild als Vorschau. Meta holt das Video über die öffentliche Adresse dieser Installation.</p>}
+          {meta && media.some((u) => /^video\//.test(u.mime)) && <p className="muted small">For a video, also pick an image as its preview. Meta fetches the video from this installation's public URL.</p>}
         </div>
       )}
 
       <div className="card">
-        <h3>Texte</h3>
+        <h3>Text</h3>
         <Suggest spec={spec} onUse={(patch) => setCre(patch)} />
         {meta ? (
           <>
-            <Field label="Haupttext" hint="Wird nach etwa 125 Zeichen mit „… mehr“ gekürzt">
+            <Field label="Primary text" hint='Cut off after about 125 characters with "… more"'>
               <Textarea rows={3} value={c.primary_text ?? ''} onChange={(v) => setCre({ primary_text: v })} />
               <Counter value={c.primary_text} max={125} />
             </Field>
             <div className="grid2">
-              <Field label="Überschrift">
+              <Field label="Headline">
                 <Input value={c.headline ?? ''} onChange={(v) => setCre({ headline: v })} />
                 <Counter value={c.headline} max={40} />
               </Field>
-              <Field label="Beschreibung (optional)">
+              <Field label="Description (optional)">
                 <Input value={c.description ?? ''} onChange={(v) => setCre({ description: v })} />
                 <Counter value={c.description} max={30} />
               </Field>
@@ -495,24 +496,24 @@ function StepCreative({ spec, set, setCre, ov }: { spec: Spec; set: (p: Partial<
                 <Select value={c.cta ?? (spec.kind === 'lead_form' ? 'SIGN_UP' : 'LEARN_MORE')} onChange={(v) => setCre({ cta: v })} options={CTAS} />
               </Field>
               {spec.kind === 'lead_form' && (
-                <Field label="Sofortformular">
+                <Field label="Instant form">
                   <div className="row" style={{ gap: 6 }}>
-                    <Select value={spec.lead_form_id ?? ''} onChange={(v) => set({ lead_form_id: v || undefined })} placeholder="– wählen –" options={(forms.data ?? []).map((f) => [f.id, f.name] as [string, string])} />
+                    <Select value={spec.lead_form_id ?? ''} onChange={(v) => set({ lead_form_id: v || undefined })} placeholder="Choose" options={(forms.data ?? []).map((f) => [f.id, f.name] as [string, string])} />
                     <button type="button" className="btn small secondary" onClick={() => setNewForm(true)}>
-                      + Neu
+                      + New
                     </button>
                   </div>
                 </Field>
               )}
             </div>
             <details className="ads-more">
-              <summary>EU-Angaben (Begünstigter und Zahler der Anzeige)</summary>
-              <p className="muted small">Für Ziele in der EU verlangt Meta diese Angaben. Leer = Name der Facebook-Seite{ov?.meta.page ? ` („${ov.meta.page.name}“)` : ''}.</p>
+              <summary>EU details (beneficiary and payer of the ad)</summary>
+              <p className="muted small">Meta requires these details when you target the EU. Empty = name of the Facebook page{ov?.meta.page ? ` ("${ov.meta.page.name}")` : ''}.</p>
               <div className="grid2">
-                <Field label="Begünstigter">
+                <Field label="Beneficiary">
                   <Input value={spec.dsa?.beneficiary ?? ''} onChange={(v) => set({ dsa: { ...spec.dsa, beneficiary: v || undefined } })} />
                 </Field>
-                <Field label="Zahler">
+                <Field label="Payer">
                   <Input value={spec.dsa?.payor ?? ''} onChange={(v) => set({ dsa: { ...spec.dsa, payor: v || undefined } })} />
                 </Field>
               </div>
@@ -520,20 +521,20 @@ function StepCreative({ spec, set, setCre, ov }: { spec: Spec; set: (p: Partial<
           </>
         ) : (
           <>
-            <ListEditor label="Überschriften" hint="Mindestens 3, höchstens 15 – jede bis 30 Zeichen. Google kombiniert sie." values={c.headlines ?? []} onChange={(v) => setCre({ headlines: v })} max={15} perItem={30} min={3} />
-            {pmax && <ListEditor label="Lange Überschriften" hint="Mindestens 1, bis 90 Zeichen" values={c.long_headlines ?? []} onChange={(v) => setCre({ long_headlines: v })} max={5} perItem={90} min={1} />}
-            <ListEditor label="Beschreibungen" hint={pmax ? 'Mindestens 2 (eine bis 60 Zeichen, die anderen bis 90)' : 'Mindestens 2, höchstens 4 – je bis 90 Zeichen'} values={c.descriptions ?? []} onChange={(v) => setCre({ descriptions: v })} max={pmax ? 5 : 4} perItem={90} min={2} />
+            <ListEditor label="Headlines" hint="At least 3, at most 15, each up to 30 characters. Google combines them." values={c.headlines ?? []} onChange={(v) => setCre({ headlines: v })} max={15} perItem={30} min={3} />
+            {pmax && <ListEditor label="Long headlines" hint="At least 1, up to 90 characters" values={c.long_headlines ?? []} onChange={(v) => setCre({ long_headlines: v })} max={5} perItem={90} min={1} />}
+            <ListEditor label="Descriptions" hint={pmax ? 'At least 2 (one up to 60 characters, the others up to 90)' : 'At least 2, at most 4, each up to 90 characters'} values={c.descriptions ?? []} onChange={(v) => setCre({ descriptions: v })} max={pmax ? 5 : 4} perItem={90} min={2} />
             {pmax && (
-              <Field label="Firmenname">
+              <Field label="Business name">
                 <Input value={c.business_name ?? ''} onChange={(v) => setCre({ business_name: v })} maxLength={25} />
               </Field>
             )}
             <MoreFields id="ads-paths" values={[c.path1, c.path2]}>
               <div className="grid2">
-                <Field label="Pfad 1 (optional)" hint="Wird an die Anzeigen-Adresse angehängt, bis 15 Zeichen">
+                <Field label="Path 1 (optional)" hint="Added to the display URL, up to 15 characters">
                   <Input value={c.path1 ?? ''} onChange={(v) => setCre({ path1: v || undefined })} maxLength={15} />
                 </Field>
-                <Field label="Pfad 2 (optional)">
+                <Field label="Path 2 (optional)">
                   <Input value={c.path2 ?? ''} onChange={(v) => setCre({ path2: v || undefined })} maxLength={15} />
                 </Field>
               </div>
@@ -573,7 +574,7 @@ function Suggest({ spec, onUse }: { spec: Spec; onUse: (p: Partial<Spec['creativ
       <div className="ads-sugg">
         <small className="muted">{label}</small>
         {items.map((t) => (
-          <button key={t} type="button" onClick={() => onPick(t)} title="Übernehmen">
+          <button key={t} type="button" onClick={() => onPick(t)} title="Use">
             {t}
           </button>
         ))}
@@ -582,32 +583,32 @@ function Suggest({ spec, onUse }: { spec: Spec; onUse: (p: Partial<Spec['creativ
   return (
     <div className="ads-ai">
       <button type="button" className="btn small secondary" data-tour="ads-ai" onClick={() => setOpen(!open)}>
-        <Icon name="sparkles" size={14} /> KI-Vorschläge {open ? 'ausblenden' : 'holen'}
+        <Icon name="sparkles" size={14} /> {open ? 'Hide AI suggestions' : 'Get AI suggestions'}
       </button>
       {open && (
         <div className="ads-ai-box">
-          <Field label="Was bewirbst du? (leer = Text der Funnel-Seite)">
-            <Textarea rows={2} value={brief} onChange={setBrief} placeholder="z. B. Yoga-Probestunde für Anfänger in Köln, kleine Gruppen, erste Stunde gratis" />
+          <Field label="What are you promoting? (empty = text of the funnel page)">
+            <Textarea rows={2} value={brief} onChange={setBrief} placeholder="e.g. Free brake inspection, same day service, family owned shop" />
           </Field>
           <button type="button" className="btn small" disabled={busy} onClick={run}>
-            {busy ? 'Schreibt …' : 'Vorschläge erstellen'}
+            {busy ? 'Writing…' : 'Create suggestions'}
           </button>
           {res && meta && (
             <>
-              <Pick label="Haupttexte – Klick übernimmt" items={res.primary_texts} onPick={(v) => onUse({ primary_text: v })} />
-              <Pick label="Überschriften" items={res.headlines} onPick={(v) => onUse({ headline: v })} />
-              <Pick label="Beschreibungen" items={res.descriptions} onPick={(v) => onUse({ description: v })} />
+              <Pick label="Primary texts: click to use" items={res.primary_texts} onPick={(v) => onUse({ primary_text: v })} />
+              <Pick label="Headlines" items={res.headlines} onPick={(v) => onUse({ headline: v })} />
+              <Pick label="Descriptions" items={res.descriptions} onPick={(v) => onUse({ description: v })} />
             </>
           )}
           {res && !meta && (
             <>
-              <Pick label="Überschriften – Klick fügt hinzu" items={res.headlines} onPick={(v) => onUse({ headlines: [...new Set([...(spec.creative.headlines ?? []).filter(Boolean), v])].slice(0, 15) })} />
-              {spec.kind === 'pmax' && <Pick label="Lange Überschriften" items={res.long_headlines} onPick={(v) => onUse({ long_headlines: [...new Set([...(spec.creative.long_headlines ?? []).filter(Boolean), v])].slice(0, 5) })} />}
-              <Pick label="Beschreibungen" items={res.descriptions} onPick={(v) => onUse({ descriptions: [...new Set([...(spec.creative.descriptions ?? []).filter(Boolean), v])].slice(0, 5) })} />
-              {res.keywords?.length > 0 && <p className="muted small">Keyword-Ideen: {res.keywords.join(', ')} (unter „Zielgruppe“ eintragen)</p>}
+              <Pick label="Headlines: click to add" items={res.headlines} onPick={(v) => onUse({ headlines: [...new Set([...(spec.creative.headlines ?? []).filter(Boolean), v])].slice(0, 15) })} />
+              {spec.kind === 'pmax' && <Pick label="Long headlines" items={res.long_headlines} onPick={(v) => onUse({ long_headlines: [...new Set([...(spec.creative.long_headlines ?? []).filter(Boolean), v])].slice(0, 5) })} />}
+              <Pick label="Descriptions" items={res.descriptions} onPick={(v) => onUse({ descriptions: [...new Set([...(spec.creative.descriptions ?? []).filter(Boolean), v])].slice(0, 5) })} />
+              {res.keywords?.length > 0 && <p className="muted small">Keyword ideas: {res.keywords.join(', ')} (add them under "Audience")</p>}
             </>
           )}
-          <p className="muted small">Die KI schreibt Entwürfe – prüfe Aussagen und Werberichtlinien selbst. Die Anfrage zählt aufs KI-Limit des Sub-Accounts.</p>
+          <p className="muted small">The AI writes drafts. Check claims and ad policies yourself. Each request counts toward the sub-account's AI limit.</p>
         </div>
       )}
     </div>
@@ -624,7 +625,7 @@ function StepReview({ review: r, loading, error }: { review?: Review; loading: b
     <div className="ads-review" data-tour="ads-review">
       {r.errors.length > 0 && (
         <div className="card ads-errors" role="alert">
-          <strong>Das muss noch behoben werden:</strong>
+          <strong>Fix these first:</strong>
           <ul>
             {r.errors.map((e) => (
               <li key={e}>{e}</li>
@@ -634,7 +635,7 @@ function StepReview({ review: r, loading, error }: { review?: Review; loading: b
       )}
       {r.warnings.length > 0 && (
         <div className="card ads-warn">
-          <strong>Zum Prüfen:</strong>
+          <strong>Please check:</strong>
           <ul>
             {r.warnings.map((e) => (
               <li key={e}>{e}</li>
@@ -644,7 +645,7 @@ function StepReview({ review: r, loading, error }: { review?: Review; loading: b
       )}
       <div className="ads-review-grid">
         <div className="card">
-          <h3>Zusammenfassung</h3>
+          <h3>Summary</h3>
           <dl className="ads-dl">
             {r.rows.map((x) => (
               <div key={x.label}>
@@ -655,7 +656,7 @@ function StepReview({ review: r, loading, error }: { review?: Review; loading: b
           </dl>
         </div>
         <div className="card">
-          <h3>So sieht die Anzeige aus</h3>
+          <h3>Ad preview</h3>
           <div className="ads-preview">
             {r.preview.media.length > 0 && <div className="ads-preview-media">{r.preview.media.join(', ')}</div>}
             {r.preview.primary_text && <p>{r.preview.primary_text}</p>}
@@ -665,11 +666,11 @@ function StepReview({ review: r, loading, error }: { review?: Review; loading: b
             {r.preview.descriptions && r.preview.descriptions.length > 0 && <p className="muted small">{r.preview.descriptions.filter(Boolean)[0]}</p>}
             {r.preview.cta && <span className="badge blue">{r.preview.cta}</span>}
           </div>
-          {r.preview.example_link && <p className="muted small ads-url">Klick landet auf: {r.preview.example_link}</p>}
+          {r.preview.example_link && <p className="muted small ads-url">Clicks go to: {r.preview.example_link}</p>}
         </div>
       </div>
       <div className="card">
-        <Badge tone="green">Pausiert</Badge> {r.note}
+        <Badge tone="green">Paused</Badge> {r.note}
       </div>
     </div>
   );
