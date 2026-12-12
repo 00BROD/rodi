@@ -82,7 +82,7 @@ describe('settings (pure)', () => {
     expect(cleanPrefs({ name: '  <b>Max</b>\n ', read_aloud: true }, cur)).toMatchObject({ name: 'b Max /b', read_aloud: true });
     expect(withPrefDefaults({ checkin: { mode: 'hourly', minutes: 99999, quiet_from: 'x' }, shortcut: 'yes', tz: 'Nope/Nope' })).toMatchObject({ shortcut: true, tz: '', checkin: { mode: 'off', minutes: 60, quiet_from: '20:00' } });
     expect(wakePhraseFor('Jarvis')).toBe('Hey Jarvis');
-    expect(wakePhraseFor('')).toBe('Hey Assistent');
+    expect(wakePhraseFor('')).toBe('Hey Assistant');
   });
 
   it('names the assistant neutrally by language and keeps avatar and tone clean', () => {

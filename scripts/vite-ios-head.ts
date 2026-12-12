@@ -9,6 +9,6 @@ import { IOS_HEAD_MARKER, iosHead } from '../server/services/pwa-devices.js';
 export function iosHeadPlugin(): Plugin {
   return {
     name: 'gohigh-ios-head',
-    transformIndexHtml: { order: 'pre', handler: (html) => html.replace(IOS_HEAD_MARKER, iosHead()) },
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replace(IOS_HEAD_MARKER, iosHead({ name: 'Rodi' })) },
   };
 }

@@ -17,7 +17,7 @@ import { VOICE_RE } from './voice-settings.js';
  * default → the agency's default → this.
  */
 export const DEFAULT_NAMES = { de: 'Assistent', en: 'Assistant' } as const;
-export const DEFAULT_NAME: string = DEFAULT_NAMES.de;
+export const DEFAULT_NAME: string = DEFAULT_NAMES.en;
 export const defaultName = (lang?: string | null): string => (lang === 'en' ? DEFAULT_NAMES.en : DEFAULT_NAMES.de);
 /** How the assistant talks: neutral (default), casual ("du", relaxed) or formal ("Sie"). */
 export const TONES = ['neutral', 'casual', 'formal'] as const;
