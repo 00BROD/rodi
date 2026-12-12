@@ -60,16 +60,20 @@ committed here will be published.
   clean HEAD too (upstream seed depends on today's date; demo only, left alone).
 - Parked until a client needs it: number into the ad automatically (Meta/Google APIs), push alert for a new lead,
   Today as landing page, Ad Studio.
-- War Room / Recreate stay in the PRIVATE rodi-platform repo (app.rodiscales.com). This app only links to it: `WAR_ROOM_URL`
-  (https only, `server/version.ts` warRoomHref) → admin-only `GET /api/war-room` → admin-only sidebar item, new tab. Never
-  copy War Room code, prompts or schema into this repo (public + AGPL). Test: `tests/war-room-link.test.ts`.
+- War Room link: `WAR_ROOM_URL` (https only, `server/version.ts` warRoomHref) → admin-only `GET /api/war-room` → admin-only
+  sidebar item, new tab; test `tests/war-room-link.test.ts`. Prod points it at platform.rodiscales.com (the private app).
+- 2026-12-11 (Brian, option 2): the ad line (brief → two-agent room → scripts → talking video → Ads Manager draft) is being
+  rebuilt HERE from behavior, written fresh: spec docs/RODI-AD-LINE.md. Its prompts are public. Still never copy code,
+  prompts or schema from rodi-platform.
+- 2026-12-11: app.rodiscales.com serves this app (container `rodi-crm` on rodi-core, ~/rodi-crm). The old app moved to
+  platform.rodiscales.com. Default assistant name is now English ("Assistant", 475ea99).
 
 - Sales demo (2026-12-10): `scripts/rodi-demo-seed.ts --data-dir ~/hyperlevel-demo` seeds one fictional US auto shop (3 ad
   campaigns x 30 days, leads, won jobs) into its OWN folder, never `~/hyperlevel-data`. Run it on port 4701. UI money now
   defaults to USD (`web/src/api.ts` money/amount/euro, `fmtMoney`); some pages still hard-code 'EUR' for records without a
   currency. The seed also writes paid invoices (revenue, ROAS), missed calls + receptionist sessions + callbacks (Results
-  29/30, Today, agency Guarantees) and the user's `lang: 'en'` (else the assistant is named "Assistent": the server
-  defaults to German when a user has no language; flipping that breaks companion tests, so it stays). Ads, Attribution, Video and AI Studio pages
+  29/30, Today, agency Guarantees) and the user's `lang: 'en'` (the server defaults to German when a user has no
+  language; the default assistant NAME is English since 475ea99). Ads, Attribution, Video and AI Studio pages
   translated to English 2026-12-10 and checked in a browser (8 pages, 0 German lines). The seed prints its random
   password once: redirect it to a chmod 600 file outside the repo (current demo: ~/hyperlevel-demo-1210, login in
   ~/hyperlevel-demo-1210.login.txt).

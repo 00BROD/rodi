@@ -71,5 +71,5 @@ Pages marked **(DE)** are only available in German for now – translations are 
 
 ## Project
 
-- [Rodi fork contract](RODI-CONTRACT.md) · [Results: the guarantee view](RODI-RESULTS.md) · [Ad numbers](RODI-AD-NUMBERS.md) · [Today](RODI-TODAY.md) · [Sales dialer](RODI-SALES.md) · [Deal idle](RODI-DEAL-IDLE.md) · [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
+- [Rodi fork contract](RODI-CONTRACT.md) · [Results: the guarantee view](RODI-RESULTS.md) · [Ad numbers](RODI-AD-NUMBERS.md) · [Today](RODI-TODAY.md) · [Sales dialer](RODI-SALES.md) · [Deal idle](RODI-DEAL-IDLE.md) · [Ad line](RODI-AD-LINE.md) · [Local model](RODI-LOCAL-MODEL.md) · [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
 - Questions and ideas: [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)
