@@ -33,6 +33,7 @@ const { Project } = lazyPages(() => import('./pages/Project'), 'Project');
 const { Reviews } = lazyPages(() => import('./pages/Reviews'), 'Reviews');
 const { Results } = lazyPages(() => import('./pages/Results'), 'Results');
 const { Today } = lazyPages(() => import('./pages/Today'), 'Today');
+const { AdLine } = lazyPages(() => import('./pages/AdLine'), 'AdLine');
 const { Tasks } = lazyPages(() => import('./pages/Tasks'), 'Tasks');
 const { Pm } = lazyPages(() => import('./pages/Pm'), 'Pm');
 const { PmTime } = lazyPages(() => import('./pages/PmTime'), 'PmTime');
@@ -172,6 +173,7 @@ const NAV: (['group', string] | NavItem)[] = [
   ['ki-studio', 'sparkles', 'KI-Studio', 'social'],
   ['attribution', 'attribution', 'Attribution', 'dashboard'],
   ['ads', 'ads', 'Anzeigen', 'campaigns'],
+  ['ad-line', 'ads', 'Make an ad', 'campaigns'],
   ['lead-scoring', 'gauge', 'Lead-Scoring', 'contacts'],
   ['webinars', 'webinar', 'Webinare', 'funnels'],
   ['comment-dm', 'instagram', 'Kommentar-zu-DM', 'social'],
@@ -223,7 +225,7 @@ const ROUTE_PAGES: Record<string, unknown[]> = {
   contacts: [Contacts, ContactDetail], companies: [Companies], objects: [ObjectsPage], opportunities: [Opportunities], sales: [Sales], tasks: [Tasks], pm: [Pm], time: [PmTime], profit: [PmProfit], tickets: [Tickets],
   'help-center': [KnowledgeBase], surveys: [Surveys], campaigns: [Campaigns], workflows: [Workflows], social: [Social], 'video-studio': [VideoStudio],
   'ki-studio': [KiStudio], 'ai-studio': [AiStudio], attribution: [Attribution], ads: [AdsManager], 'lead-scoring': [LeadScoring], funnels: [Funnels], forms: [Forms], courses: [Courses],
-  community: [Community], invoices: [Invoices], contracts: [Contracts], products: [Products], affiliates: [Affiliates], calc: [Calc], webinars: [Webinars], reviews: [Reviews], today: [Today], results: [Results], 'payment-plans': [PaymentPlans], dunning: [Dunning], sepa: [Sepa], shop: [Shop], 'gift-cards': [GiftCards], quizzes: [Quizzes], 'comment-dm': [CommentDm],
+  community: [Community], invoices: [Invoices], contracts: [Contracts], products: [Products], affiliates: [Affiliates], calc: [Calc], webinars: [Webinars], reviews: [Reviews], today: [Today], results: [Results], 'ad-line': [AdLine], 'payment-plans': [PaymentPlans], dunning: [Dunning], sepa: [Sepa], shop: [Shop], 'gift-cards': [GiftCards], quizzes: [Quizzes], 'comment-dm': [CommentDm],
   accounting: [Accounting], inventory: [Inventory], personal: [Hr], focus: [FocusPage],
   agents: [AgentsPage], trash: [Trash], canvas: [CanvasPage], werkstatt: [WerkstattPage], marktplatz: [MarktplatzPage], wiki: [Wiki], office: [Office], 'team-chat': [TeamChat], apps: [AppsHub], umzug: [UmzugAssistent], academy: [Academy], settings: [Settings], feedback: [FeedbackPage], wishes: [WishesPage], properties: [Properties],
 };
@@ -349,6 +351,8 @@ function Page({ route, session }: { route: string[]; session: Session }) {
       return <Reviews />;
     case 'today':
       return <Today />;
+    case 'ad-line':
+      return <AdLine />;
     case 'results':
       return <Results />;
     case 'accounting':

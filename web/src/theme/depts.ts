@@ -59,6 +59,7 @@ export const DEPT_OF_ROUTE: Record<string, DeptId> = {
   wishes: 'service',
   campaigns: 'marketing',
   ads: 'marketing',
+  'ad-line': 'marketing',
   social: 'marketing',
   attribution: 'marketing',
   webinars: 'marketing',

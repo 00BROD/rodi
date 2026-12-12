@@ -274,6 +274,7 @@ import { adsAudiencesModule } from './ads-audiences.js';
 import { adsLeadsModule } from './ads-leads.js';
 import { adsCampaignsModule } from './ads-campaigns.js';
 import { adNumbersModule } from './ad-numbers.js';
+import { adLineModule } from './ad-line.js';
 import { adsRulesModule } from './ads-rules.js';
 import { adsToolsModule } from './ads-tools.js';
 import { appearanceModule } from './appearance.js';
@@ -574,6 +575,7 @@ export const MODULES: Module[] = [
   adsLeadsModule,
   adsCampaignsModule,
   adNumbersModule, // after ads-campaigns and telephony-numbers: links their rows
+  adLineModule, // after ai-assistant: every model call goes through aiRun
   adsRulesModule,
   adsToolsModule,
   // More connectors: Nango (own OAuth apps, Auth + Proxy) and external MCP servers as tool sources (MCP client).

@@ -31,7 +31,6 @@ that joins them, and nothing stops a script from promising things the shop never
 | Async work | `app.onTick` + own table with `status/next_run_at/lease_until` (pattern: `genmedia_jobs`, `deal-idle.ts`). |
 | TTS + talking video | `app.services.genmedia.create/get/out` (fal + ElevenLabs via Settings → AI providers, BYOK). Files land in `<dataDir>/genmedia`. |
 | Meta ad | `publishMeta` / `ads-ops.ts publish` via a campaign draft; media must be an `uploads` row + thumbnail. |
-| Flags | `app.services.flags.define('ad_line', { on: false })`. |
 
 **Not reused: OpenShorts (AI Shorts).** It is a separate service that wants 6 GB RAM and 3 CPUs; the server has
 about 3.6 GB free. GenMedia on fal needs no new server.
@@ -63,10 +62,11 @@ Tables (sqlite, scoped by `location_id`):
   approved|redo|failed, cost_cents, genmedia_ids_json, upload_id, note, created_at)`.
 
 ## Guards
-- Flag `ad_line` off until enabled. AI on/off and monthly budget come from runAi (per location).
+- No extra flag: the account's AI assistant switch (Settings → AI) is the kill switch, and its monthly budget caps the
+  spend (runAi). A room fails at once when AI is off or over budget; other errors retry 3 times.
 - 5 rooms a day per location; 6 LLM calls a room at most (3 rounds × 2) + 1 claim call.
-- Renders: 5 a day per location and a daily cents cap across ALL locations (`PGHL_AD_LINE_DAILY_CENTS`, default 1500),
-  counted before fal is paid. A render past 30 min fails and is never resubmitted.
+- Renders: 5 a day per location and a daily cents cap across ALL locations (an env setting added with slice 2,
+  default $15), counted before fal is paid. A render past 30 min fails and is never resubmitted.
 - Consent tick required for any photo of a person; actor never speaks as a customer or a named staff member (no fake
   testimonials, FTC 16 CFR 465): prompt rule + claim check + owner's tick.
 - A room stuck `running` over 45 min is failed by the next tick.
@@ -81,11 +81,14 @@ Tables (sqlite, scoped by `location_id`):
 | Meta app id + secret, then connect | Agency → Ads, or `PGHL_META_APP_ID/SECRET` | step 7 |
 
 ## Slices (each ships alone, tests green, browser checked desktop + phone)
-1. Brief → War Room → scripts + claim check on one page. (No money beyond LLM calls.)
+1. Brief → War Room → scripts + claim check on one page. (No money beyond LLM calls.) BUILT 2026-12-11:
+   `server/modules/ad-line.ts`, `server/services/ad-line.ts`, `web/src/pages/AdLine.tsx` (menu: Make an ad),
+   `tests/ad-line.test.ts`. One model call per tick; `/api/ad-line/*` is in the Campaigns permission area.
 2. Approve → render (TTS + talking video + captions) → review.
 3. Approved video → uploads row + thumbnail → Ads Manager draft, paused.
 
 ## Not sure yet (decide before slice 2)
 - Which fal lip-sync model GenMedia can drive with image + audio refs as-is; prove with one real render first.
 - Captions: fal has subtitle models, or ffmpeg in the image. Pick the one proven on prod with one real render.
-- War Room model: Sonnet for turns, Haiku for the claim check (cost per room about 10-25 cents; check after the first 5).
+- Model: whatever the account's AI settings pick (runAi has no per-call model). About 10-25 cents a room on Sonnet;
+  check after the first 5.

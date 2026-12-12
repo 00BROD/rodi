@@ -71,6 +71,8 @@ export const PURPOSES: Record<string, string> = {
   canvas: 'Canvas',
   review_reply: 'Bewertungsantwort',
   snapshot_translate: 'Snapshot-Übersetzung',
+  ad_room: 'Ad room',
+  ad_claims: 'Ad claim check',
 };
 const BOT_SOURCE = 'KI-Assistent';
 const DRAFT_SOURCE = 'KI-Entwurf';
